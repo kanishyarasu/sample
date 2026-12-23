@@ -28,6 +28,8 @@ class MonsoonPeriscopeGame {
     this.instructionsBtn = document.getElementById("instructions-btn");
     this.soundBtn = document.getElementById("sound-btn");
     this.soundState = document.getElementById("sound-state");
+    this.musicBtn = document.getElementById("music-btn");
+    this.musicState = document.getElementById("music-state");
 
     this.levelsScreen = document.getElementById("levels-screen");
     this.levelGrid = document.getElementById("level-grid");
@@ -186,6 +188,13 @@ class MonsoonPeriscopeGame {
       this.soundState.textContent = enabled ? "On" : "Off";
       this.soundState.classList.toggle("off", !enabled);
       this.soundBtn.setAttribute("aria-pressed", String(enabled));
+    });
+
+    this.musicBtn.addEventListener("click", () => {
+      const enabled = this.sound.toggleMusic();
+      this.musicState.textContent = enabled ? "On" : "Off";
+      this.musicState.classList.toggle("off", !enabled);
+      this.musicBtn.setAttribute("aria-pressed", String(enabled));
     });
 
     this.statusBtn.addEventListener("click", () => {
@@ -566,6 +575,7 @@ class MonsoonPeriscopeGame {
         }
         if (dist < sentry.radius) {
           this.state.alertFlash = 0.6;
+          this.sound.playSentryAlert();
           this.handleGameOver(
             "Spotted by Sentry",
             `A patrolling sentry caught your periscope on ${LEVELS[this.state.levelIndex].name}. Final Score: ${this.state.score}.`
@@ -586,6 +596,7 @@ class MonsoonPeriscopeGame {
 
       if (flooded) {
         this.state.alertFlash = 0.6;
+        this.sound.playWaterOverflow();
         this.handleGameOver(
           "Flooded by Runoff",
           `Rising monsoon water reached your periscope on ${LEVELS[this.state.levelIndex].name}. Final Score: ${this.state.score}.`

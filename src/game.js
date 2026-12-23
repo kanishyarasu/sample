@@ -15,6 +15,8 @@ class MonsoonPeriscopeGame {
     this.hudTargets = document.getElementById("hud-targets");
     this.hudScore = document.getElementById("hud-score");
     this.hudTime = document.getElementById("hud-time");
+    this.hudWaterPill = document.getElementById("hud-water-pill");
+    this.hudWater = document.getElementById("hud-water");
     this.hudRestartBtn = document.getElementById("hud-restart-btn");
 
     // Overlays & Menu Buttons
@@ -53,6 +55,7 @@ class MonsoonPeriscopeGame {
       sentries: [],
       beamPoints: [],
       corridorAligned: false,
+      waterLevel: 0.08,
       alertFlash: 0,
       sentryCooldown: 0,
     };
@@ -282,6 +285,7 @@ class MonsoonPeriscopeGame {
       };
     });
 
+    this.state.waterLevel = 0.08;
     this.state.alertFlash = 0;
     this.state.sentryCooldown = 0;
     this.updateBeam();
@@ -412,6 +416,9 @@ class MonsoonPeriscopeGame {
     this.hudTargets.textContent = `${foundCount} / ${level.targets}`;
     this.hudScore.textContent = `${this.state.score}`;
     this.hudTime.textContent = `${Math.max(0, Math.ceil(this.state.timeLeft))}s`;
+    const waterPct = Math.min(100, Math.round(this.state.waterLevel * 100));
+    this.hudWater.textContent = `${waterPct}%`;
+    this.hudWaterPill.classList.toggle("water-warning", this.state.waterLevel >= 0.72);
   }
 
   loop(now) {
@@ -474,6 +481,17 @@ class MonsoonPeriscopeGame {
         }
       }
 
+      // Gradually raise monsoon runoff water level
+      this.state.waterLevel = Math.min(1, this.state.waterLevel + dt * (0.014 + this.state.levelIndex * 0.002));
+      const waterSurfaceY = 1 - this.state.waterLevel * 0.52;
+      if (this.state.pointer.y >= waterSurfaceY) {
+        this.state.alertFlash = 0.6;
+        this.handleGameOver(
+          "Flooded by Runoff",
+          `Rising monsoon water reached your periscope on ${LEVELS[this.state.levelIndex].name}. Final Score: ${this.state.score}.`
+        );
+      }
+
       if (this.state.timeLeft <= 0) {
         this.state.timeLeft = 0;
         this.updateHUD();
@@ -492,6 +510,7 @@ class MonsoonPeriscopeGame {
       sentries: this.state.sentries,
       beamPoints: this.state.beamPoints,
       corridorAligned: this.state.corridorAligned,
+      waterLevel: this.state.waterLevel,
       alertFlash: this.state.alertFlash,
       isPlaying: this.state.mode === "playing",
     });

@@ -25,7 +25,7 @@ export class Renderer {
     const { ctx, canvas } = this;
     const w = canvas.width;
     const h = canvas.height;
-    const { time, level, pointer, targets, prisms, sentries, beamPoints, corridorAligned, alertFlash, isPlaying } = state;
+    const { time, level, pointer, targets, prisms, sentries, beamPoints, corridorAligned, waterLevel, alertFlash, isPlaying } = state;
 
     ctx.clearRect(0, 0, w, h);
 
@@ -37,6 +37,7 @@ export class Renderer {
       this.drawSafeCorridorBeam(ctx, w, h, beamPoints, corridorAligned, alertFlash);
       this.drawPrisms(ctx, w, h, prisms, time);
       this.drawSentries(ctx, w, h, sentries, time);
+      this.drawRunoffWater(ctx, w, h, time, waterLevel);
     }
     this.drawTargets(ctx, w, h, targets, time);
     this.drawRain(ctx, w, h, time, level.rainIntensity, level.windSpeed);
@@ -367,5 +368,38 @@ export class Renderer {
       ctx.arc(sx, sy, 6 + Math.sin(time * 5) * 1, 0, Math.PI * 2);
       ctx.fill();
     });
+  }
+
+  drawRunoffWater(ctx, w, h, time, waterLevel) {
+    if (!waterLevel || waterLevel <= 0) return;
+    const surfaceY = h * (1 - waterLevel * 0.52);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 20) {
+      const wave = Math.sin(x * 0.025 + time * 2.6) * 5 + Math.cos(x * 0.012 - time * 1.8) * 3;
+      ctx.lineTo(x, surfaceY + wave);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, surfaceY, 0, h);
+    grad.addColorStop(0, waterLevel >= 0.72 ? "rgba(215, 110, 95, 0.36)" : "rgba(56, 138, 142, 0.38)");
+    grad.addColorStop(1, "rgba(12, 42, 48, 0.65)");
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Water crest highlight
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 20) {
+      const wave = Math.sin(x * 0.025 + time * 2.6) * 5 + Math.cos(x * 0.012 - time * 1.8) * 3;
+      if (x === 0) ctx.moveTo(x, surfaceY + wave);
+      else ctx.lineTo(x, surfaceY + wave);
+    }
+    ctx.strokeStyle = waterLevel >= 0.72 ? "rgba(255, 138, 128, 0.8)" : "rgba(168, 226, 224, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
   }
 }

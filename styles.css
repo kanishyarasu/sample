@@ -115,6 +115,24 @@ body {
   transform: translateY(-1px);
 }
 
+.hud-pill.water-warning {
+  border-color: rgba(235, 95, 85, 0.85);
+  animation: waterPulse 0.9s ease-in-out infinite;
+}
+
+.hud-pill.water-warning .hud-value {
+  color: #ff8a80;
+}
+
+@keyframes waterPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 rgba(235, 95, 85, 0);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(235, 95, 85, 0.55);
+  }
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

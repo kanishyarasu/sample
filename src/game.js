@@ -14,6 +14,8 @@ class MonsoonPeriscopeGame {
     this.hudZone = document.getElementById("hud-zone");
     this.hudTargets = document.getElementById("hud-targets");
     this.hudScore = document.getElementById("hud-score");
+    this.hudStars = document.getElementById("hud-stars");
+    this.hudCleared = document.getElementById("hud-cleared");
     this.hudTime = document.getElementById("hud-time");
     this.hudWaterPill = document.getElementById("hud-water-pill");
     this.hudWater = document.getElementById("hud-water");
@@ -43,11 +45,14 @@ class MonsoonPeriscopeGame {
     this.statusReplayBtn = document.getElementById("status-replay-btn");
     this.statusMenuBtn = document.getElementById("status-menu-btn");
 
+    const savedProgress = this.loadProgress();
     this.state = {
       mode: "menu", // menu | playing | levelComplete | gameOver | victory
       levelIndex: 0,
-      unlockedLevel: this.loadUnlockedLevel(),
+      unlockedLevel: savedProgress.unlockedLevel,
+      levelStars: savedProgress.levelStars,
       score: 0,
+      corridorBonusAwarded: false,
       timeLeft: LEVELS[0].timeLimit,
       time: 0,
       pointer: { x: 0.5, y: 0.6 },
@@ -73,18 +78,35 @@ class MonsoonPeriscopeGame {
     requestAnimationFrame((ts) => this.loop(ts));
   }
 
-  loadUnlockedLevel() {
+  loadProgress() {
     try {
-      const saved = Number.parseInt(localStorage.getItem("monsoonPeriscopeUnlocked") || "0", 10);
-      return Number.isFinite(saved) ? Math.max(0, Math.min(LEVELS.length - 1, saved)) : 0;
+      const raw = localStorage.getItem("monsoonPeriscopeProgress");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          unlockedLevel: Math.max(0, Math.min(LEVELS.length - 1, parsed.unlockedLevel || 0)),
+          levelStars: parsed.levelStars || {},
+        };
+      }
+      const legacy = Number.parseInt(localStorage.getItem("monsoonPeriscopeUnlocked") || "0", 10);
+      return {
+        unlockedLevel: Number.isFinite(legacy) ? Math.max(0, Math.min(LEVELS.length - 1, legacy)) : 0,
+        levelStars: {},
+      };
     } catch {
-      return 0;
+      return { unlockedLevel: 0, levelStars: {} };
     }
   }
 
-  saveUnlockedLevel(index) {
+  saveProgress() {
     try {
-      localStorage.setItem("monsoonPeriscopeUnlocked", String(index));
+      localStorage.setItem(
+        "monsoonPeriscopeProgress",
+        JSON.stringify({
+          unlockedLevel: this.state.unlockedLevel,
+          levelStars: this.state.levelStars,
+        })
+      );
     } catch {
       // Ignore storage errors in restricted environments
     }
@@ -309,6 +331,7 @@ class MonsoonPeriscopeGame {
     });
 
     this.state.waterLevel = 0.08;
+    this.state.corridorBonusAwarded = false;
     this.state.actionCount = 0;
     this.state.gravityDir = 0;
     this.state.gravityAngle = 0;
@@ -342,8 +365,10 @@ class MonsoonPeriscopeGame {
         if (!prism.isRotating) {
           prism.targetAngle += Math.PI / 2;
           prism.isRotating = true;
+          this.state.score += 25;
           this.sound.playClick();
           this.registerPlayerAction();
+          this.updateHUD();
         }
         return true;
       }
@@ -356,8 +381,10 @@ class MonsoonPeriscopeGame {
     if (!selected || selected.isRotating) return;
     selected.targetAngle += delta;
     selected.isRotating = true;
+    this.state.score += 25;
     this.sound.playClick();
     this.registerPlayerAction();
+    this.updateHUD();
   }
 
   cycleSelectedPrism() {
@@ -388,6 +415,11 @@ class MonsoonPeriscopeGame {
     }
     this.state.beamPoints = points;
     this.state.corridorAligned = aligned;
+    if (aligned && !this.state.corridorBonusAwarded) {
+      this.state.corridorBonusAwarded = true;
+      this.state.score += 150;
+      this.updateHUD();
+    }
   }
 
   checkTargetHit() {
@@ -418,21 +450,30 @@ class MonsoonPeriscopeGame {
   }
 
   handleLevelComplete() {
+    const level = LEVELS[this.state.levelIndex];
+    const ratio = this.state.timeLeft / level.timeLimit;
+    const earnedStars = ratio >= 0.5 ? 3 : ratio >= 0.25 ? 2 : 1;
+    this.state.score += 200 + Math.ceil(this.state.timeLeft) * 5;
+
+    const prevStars = this.state.levelStars[level.id] || 0;
+    this.state.levelStars[level.id] = Math.max(prevStars, earnedStars);
+
     const isLast = this.state.levelIndex >= LEVELS.length - 1;
     if (!isLast && this.state.levelIndex + 1 > this.state.unlockedLevel) {
       this.state.unlockedLevel = this.state.levelIndex + 1;
-      this.saveUnlockedLevel(this.state.unlockedLevel);
-      this.buildLevelGrid();
     }
+    this.saveProgress();
+    this.buildLevelGrid();
+    this.updateHUD();
     this.state.mode = isLast ? "victory" : "levelComplete";
 
-    const level = LEVELS[this.state.levelIndex];
+    const starText = "★".repeat(earnedStars) + "☆".repeat(3 - earnedStars);
     const foundCount = this.state.targets.filter((t) => t.found).length;
-    this.statusEyebrow.textContent = isLast ? "All 9 Levels Complete" : `Level ${level.id} Completed`;
+    this.statusEyebrow.textContent = isLast ? "All 9 Levels Complete" : `Level ${level.id} Completed • ${starText}`;
     this.statusTitle.textContent = isLast ? "Master of the Monsoon" : `${level.name} Cleared`;
     this.statusMessage.textContent = isLast
       ? `You spotted all ${foundCount}/${level.targets} markers across all 9 terraces. Final Score: ${this.state.score}.`
-      : `Progress: ${foundCount}/${level.targets} markers spotted • Score: ${this.state.score} • Level ${level.id + 1} Unlocked!`;
+      : `Progress: ${foundCount}/${level.targets} markers • Score: ${this.state.score} • Level ${level.id + 1} Unlocked!`;
     this.statusBtn.textContent = isLast ? "Play Again" : "Next Level";
     this.statusReplayBtn.classList.toggle("hidden", isLast);
     this.statusScreen.classList.remove("hidden");
@@ -458,6 +499,10 @@ class MonsoonPeriscopeGame {
     this.hudZone.textContent = level.name;
     this.hudTargets.textContent = `${foundCount} / ${level.targets}`;
     this.hudScore.textContent = `${this.state.score}`;
+    const totalStars = Object.values(this.state.levelStars).reduce((sum, s) => sum + s, 0);
+    const clearedCount = Object.keys(this.state.levelStars).length;
+    this.hudStars.textContent = `${totalStars} ★`;
+    this.hudCleared.textContent = `${clearedCount} / ${LEVELS.length}`;
     this.hudTime.textContent = `${Math.max(0, Math.ceil(this.state.timeLeft))}s`;
     const waterPct = Math.min(100, Math.round(this.state.waterLevel * 100));
     this.hudWater.textContent = `${waterPct}%`;

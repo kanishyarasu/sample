@@ -48,6 +48,7 @@
           <span class="hud-label">Water</span>
           <span id="hud-water" class="hud-value">8%</span>
         </div>
+        <button id="hud-pause-btn" class="hud-btn" type="button" title="Pause Game">Pause</button>
         <button id="hud-restart-btn" class="hud-btn" type="button" title="Restart Level">Restart</button>
       </div>
     </header>
@@ -150,6 +151,20 @@
         <div class="screen-footer">
           <button id="instructions-back-btn" class="secondary-btn" type="button">Back</button>
           <button id="instructions-start-btn" class="primary-btn" type="button">Start Level 1</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Menu Overlay -->
+    <section id="pause-screen" class="overlay hidden">
+      <div class="overlay-card">
+        <p class="eyebrow">Survey Paused</p>
+        <h2 class="status-title">Game Paused</h2>
+        <p class="game-subtitle">Take a breather while the monsoon rain holds still.</p>
+        <div class="menu-actions">
+          <button id="pause-resume-btn" class="primary-btn menu-btn" type="button">Resume</button>
+          <button id="pause-restart-btn" class="secondary-btn menu-btn" type="button">Restart Level</button>
+          <button id="pause-menu-btn" class="secondary-btn menu-btn" type="button">Main Menu</button>
         </div>
       </div>
     </section>

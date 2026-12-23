@@ -19,6 +19,7 @@ class MonsoonPeriscopeGame {
     this.hudTime = document.getElementById("hud-time");
     this.hudWaterPill = document.getElementById("hud-water-pill");
     this.hudWater = document.getElementById("hud-water");
+    this.hudPauseBtn = document.getElementById("hud-pause-btn");
     this.hudRestartBtn = document.getElementById("hud-restart-btn");
 
     // Overlays & Menu Buttons
@@ -38,6 +39,11 @@ class MonsoonPeriscopeGame {
     this.instructionsScreen = document.getElementById("instructions-screen");
     this.instructionsBackBtn = document.getElementById("instructions-back-btn");
     this.instructionsStartBtn = document.getElementById("instructions-start-btn");
+
+    this.pauseScreen = document.getElementById("pause-screen");
+    this.pauseResumeBtn = document.getElementById("pause-resume-btn");
+    this.pauseRestartBtn = document.getElementById("pause-restart-btn");
+    this.pauseMenuBtn = document.getElementById("pause-menu-btn");
 
     this.statusScreen = document.getElementById("status-screen");
     this.statusEyebrow = document.getElementById("status-eyebrow");
@@ -147,6 +153,7 @@ class MonsoonPeriscopeGame {
     this.startScreen.classList.add("hidden");
     this.levelsScreen.classList.add("hidden");
     this.instructionsScreen.classList.add("hidden");
+    this.pauseScreen.classList.add("hidden");
     this.statusScreen.classList.add("hidden");
     if (screen) {
       screen.classList.remove("hidden");
@@ -235,12 +242,52 @@ class MonsoonPeriscopeGame {
       }
     }, { passive: true });
 
+    this.hudPauseBtn.addEventListener("click", () => {
+      if (this.state.mode === "playing") {
+        this.sound.playClick();
+        this.state.mode = "paused";
+        this.showScreen(this.pauseScreen);
+      }
+    });
+
+    this.pauseResumeBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.showScreen(null);
+      this.state.mode = "playing";
+    });
+
+    this.pauseRestartBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.showScreen(null);
+      this.loadLevel(this.state.levelIndex);
+    });
+
+    this.pauseMenuBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.state.mode = "menu";
+      this.hud.classList.add("hidden");
+      this.showScreen(this.startScreen);
+    });
+
     this.hudRestartBtn.addEventListener("click", () => {
       this.sound.playClick();
       this.loadLevel(this.state.levelIndex);
     });
 
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" || e.key.toLowerCase() === "p") {
+        if (this.state.mode === "playing") {
+          this.sound.playClick();
+          this.state.mode = "paused";
+          this.showScreen(this.pauseScreen);
+          return;
+        } else if (this.state.mode === "paused") {
+          this.sound.playClick();
+          this.showScreen(null);
+          this.state.mode = "playing";
+          return;
+        }
+      }
       if (this.state.mode !== "playing") return;
       const key = e.key.toLowerCase();
       if (key === "q" || key === "arrowleft") {
@@ -534,7 +581,9 @@ class MonsoonPeriscopeGame {
   loop(now) {
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    this.state.time += dt;
+    if (this.state.mode !== "paused") {
+      this.state.time += dt;
+    }
 
     if (this.state.mode === "playing") {
       this.state.timeLeft -= dt;
@@ -640,7 +689,7 @@ class MonsoonPeriscopeGame {
       gravityAngle: this.state.gravityAngle,
       gravityFlash: this.state.gravityFlash,
       alertFlash: this.state.alertFlash,
-      isPlaying: this.state.mode === "playing",
+      isPlaying: this.state.mode === "playing" || this.state.mode === "paused",
     });
 
     requestAnimationFrame((ts) => this.loop(ts));

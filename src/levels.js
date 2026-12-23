@@ -6,6 +6,7 @@ export const LEVELS = [
   {
     id: 1,
     name: "Misty Terrace",
+    difficulty: "Easy",
     targets: 3,
     timeLimit: 45,
     rainIntensity: 0.35,
@@ -16,6 +17,7 @@ export const LEVELS = [
   {
     id: 2,
     name: "Emerald Steps",
+    difficulty: "Easy",
     targets: 4,
     timeLimit: 45,
     rainIntensity: 0.45,
@@ -26,6 +28,7 @@ export const LEVELS = [
   {
     id: 3,
     name: "Drizzle Basin",
+    difficulty: "Easy",
     targets: 5,
     timeLimit: 42,
     rainIntensity: 0.55,
@@ -36,6 +39,7 @@ export const LEVELS = [
   {
     id: 4,
     name: "Lantern Ridge",
+    difficulty: "Medium",
     targets: 5,
     timeLimit: 40,
     rainIntensity: 0.62,
@@ -46,6 +50,7 @@ export const LEVELS = [
   {
     id: 5,
     name: "Cloudburst Valley",
+    difficulty: "Medium",
     targets: 6,
     timeLimit: 40,
     rainIntensity: 0.72,
@@ -56,6 +61,7 @@ export const LEVELS = [
   {
     id: 6,
     name: "Silver Squall",
+    difficulty: "Medium",
     targets: 7,
     timeLimit: 38,
     rainIntensity: 0.80,
@@ -66,6 +72,7 @@ export const LEVELS = [
   {
     id: 7,
     name: "Flooded Bunds",
+    difficulty: "Hard",
     targets: 7,
     timeLimit: 36,
     rainIntensity: 0.88,
@@ -76,6 +83,7 @@ export const LEVELS = [
   {
     id: 8,
     name: "Gale Overlook",
+    difficulty: "Hard",
     targets: 8,
     timeLimit: 35,
     rainIntensity: 0.94,
@@ -86,6 +94,7 @@ export const LEVELS = [
   {
     id: 9,
     name: "Typhoon Crown",
+    difficulty: "Expert",
     targets: 9,
     timeLimit: 34,
     rainIntensity: 1.0,

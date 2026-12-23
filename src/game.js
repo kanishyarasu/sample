@@ -42,6 +42,7 @@ class MonsoonPeriscopeGame {
     this.state = {
       mode: "menu", // menu | playing | levelComplete | gameOver | victory
       levelIndex: 0,
+      unlockedLevel: this.loadUnlockedLevel(),
       score: 0,
       timeLeft: LEVELS[0].timeLimit,
       time: 0,
@@ -56,20 +57,45 @@ class MonsoonPeriscopeGame {
     requestAnimationFrame((ts) => this.loop(ts));
   }
 
+  loadUnlockedLevel() {
+    try {
+      const saved = Number.parseInt(localStorage.getItem("monsoonPeriscopeUnlocked") || "0", 10);
+      return Number.isFinite(saved) ? Math.max(0, Math.min(LEVELS.length - 1, saved)) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  saveUnlockedLevel(index) {
+    try {
+      localStorage.setItem("monsoonPeriscopeUnlocked", String(index));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }
+
   buildLevelGrid() {
     this.levelGrid.innerHTML = "";
     LEVELS.forEach((level, index) => {
+      const isUnlocked = index <= this.state.unlockedLevel;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "level-tile";
+      btn.className = `level-tile${isUnlocked ? "" : " locked"}`;
+      btn.disabled = !isUnlocked;
       btn.innerHTML = `
         <span class="level-tile-num">Level ${level.id}</span>
         <span class="level-tile-name">${level.name}</span>
+        <span class="level-tile-meta">
+          <span class="level-difficulty">${level.difficulty}</span>
+          <span class="level-status">${isUnlocked ? "Unlocked" : "🔒 Locked"}</span>
+        </span>
       `;
-      btn.addEventListener("click", () => {
-        this.sound.playClick();
-        this.startGame(index);
-      });
+      if (isUnlocked) {
+        btn.addEventListener("click", () => {
+          this.sound.playClick();
+          this.startGame(index);
+        });
+      }
       this.levelGrid.appendChild(btn);
     });
   }
@@ -222,6 +248,11 @@ class MonsoonPeriscopeGame {
 
   handleLevelComplete() {
     const isLast = this.state.levelIndex >= LEVELS.length - 1;
+    if (!isLast && this.state.levelIndex + 1 > this.state.unlockedLevel) {
+      this.state.unlockedLevel = this.state.levelIndex + 1;
+      this.saveUnlockedLevel(this.state.unlockedLevel);
+      this.buildLevelGrid();
+    }
     this.state.mode = isLast ? "victory" : "levelComplete";
 
     this.statusEyebrow.textContent = isLast ? "All 9 Levels Complete" : `Level ${this.state.levelIndex + 1} Complete`;

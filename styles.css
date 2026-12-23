@@ -305,6 +305,40 @@ body {
   margin-top: 3px;
 }
 
+.level-tile-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 0.72rem;
+}
+
+.level-difficulty {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.level-status {
+  color: var(--emerald);
+  font-weight: 600;
+}
+
+.level-tile.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: rgba(12, 26, 30, 0.6);
+}
+
+.level-tile.locked:hover {
+  transform: none;
+  border-color: var(--border-subtle);
+  background: rgba(12, 26, 30, 0.6);
+}
+
+.level-tile.locked .level-status {
+  color: var(--text-muted);
+}
+
 .instructions-card {
   max-height: 92vh;
   overflow-y: auto;

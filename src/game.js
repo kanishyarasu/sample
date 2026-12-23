@@ -259,17 +259,28 @@ class MonsoonPeriscopeGame {
       { x: 0.76, y: 0.58, angle: 0, targetAngle: 0, isRotating: false, selected: false },
     ];
 
-    // Spawn patrolling sentries along paddy bunds
-    const sentryCount = Math.min(4, 1 + Math.floor(index / 2));
-    this.state.sentries = Array.from({ length: sentryCount }, (_, i) => ({
-      baseX: 0.3 + i * 0.22,
-      x: 0.3 + i * 0.22,
-      y: 0.54 + (i % 2) * 0.2,
-      range: 0.12,
-      speed: 0.8 + index * 0.15,
-      phase: i * 1.4,
-      radius: 0.065,
-    }));
+    // Spawn patrolling sentries along predefined paddy bund patrol paths
+    const patrolPaths = [
+      [{ x: 0.22, y: 0.56 }, { x: 0.44, y: 0.56 }, { x: 0.44, y: 0.68 }, { x: 0.22, y: 0.68 }],
+      [{ x: 0.56, y: 0.62 }, { x: 0.80, y: 0.62 }, { x: 0.80, y: 0.78 }, { x: 0.56, y: 0.78 }],
+      [{ x: 0.30, y: 0.76 }, { x: 0.72, y: 0.76 }],
+      [{ x: 0.18, y: 0.84 }, { x: 0.52, y: 0.84 }, { x: 0.52, y: 0.72 }],
+    ];
+    const sentryCount = Math.min(patrolPaths.length, 1 + Math.floor(index / 2));
+    this.state.sentries = Array.from({ length: sentryCount }, (_, i) => {
+      const path = patrolPaths[i];
+      return {
+        path,
+        segmentIndex: 0,
+        progress: 0,
+        x: path[0].x,
+        y: path[0].y,
+        speed: 0.14 + index * 0.025,
+        radius: 0.038,
+        warningRadius: 0.11,
+        warning: false,
+      };
+    });
 
     this.state.alertFlash = 0;
     this.state.sentryCooldown = 0;
@@ -381,11 +392,14 @@ class MonsoonPeriscopeGame {
     this.statusScreen.classList.remove("hidden");
   }
 
-  handleGameOver() {
+  handleGameOver(
+    title = "Mist Rolled In",
+    message = `Time ran out on ${LEVELS[this.state.levelIndex].name}. Final Score: ${this.state.score}.`
+  ) {
     this.state.mode = "gameOver";
     this.statusEyebrow.textContent = "Visibility Lost";
-    this.statusTitle.textContent = "Mist Rolled In";
-    this.statusMessage.textContent = `Time ran out on ${LEVELS[this.state.levelIndex].name}. Final Score: ${this.state.score}.`;
+    this.statusTitle.textContent = title;
+    this.statusMessage.textContent = message;
     this.statusBtn.textContent = "Retry Game";
     this.statusScreen.classList.remove("hidden");
   }
@@ -428,16 +442,37 @@ class MonsoonPeriscopeGame {
         this.updateBeam();
       }
 
-      // Update patrolling sentries & check collision with periscope reticle
-      this.state.sentries.forEach((sentry) => {
-        sentry.x = sentry.baseX + Math.sin(this.state.time * sentry.speed + sentry.phase) * sentry.range;
-        const dist = Math.hypot(this.state.pointer.x - sentry.x, this.state.pointer.y - sentry.y);
-        if (dist < sentry.radius && this.state.sentryCooldown <= 0) {
-          this.state.alertFlash = 0.5;
-          this.state.sentryCooldown = 1.2;
-          this.state.timeLeft = Math.max(0, this.state.timeLeft - 2);
+      // Update patrolling sentries along predefined paths & check collision
+      for (const sentry of this.state.sentries) {
+        const from = sentry.path[sentry.segmentIndex];
+        const nextIndex = (sentry.segmentIndex + 1) % sentry.path.length;
+        const to = sentry.path[nextIndex];
+        const segLen = Math.max(0.001, Math.hypot(to.x - from.x, to.y - from.y));
+
+        sentry.progress += (sentry.speed * dt) / segLen;
+        if (sentry.progress >= 1) {
+          sentry.progress = 0;
+          sentry.segmentIndex = nextIndex;
         }
-      });
+        const curFrom = sentry.path[sentry.segmentIndex];
+        const curTo = sentry.path[(sentry.segmentIndex + 1) % sentry.path.length];
+        sentry.x = curFrom.x + (curTo.x - curFrom.x) * sentry.progress;
+        sentry.y = curFrom.y + (curTo.y - curFrom.y) * sentry.progress;
+
+        const dist = Math.hypot(this.state.pointer.x - sentry.x, this.state.pointer.y - sentry.y);
+        sentry.warning = dist < sentry.warningRadius;
+        if (sentry.warning) {
+          this.state.alertFlash = 0.2;
+        }
+        if (dist < sentry.radius) {
+          this.state.alertFlash = 0.6;
+          this.handleGameOver(
+            "Spotted by Sentry",
+            `A patrolling sentry caught your periscope on ${LEVELS[this.state.levelIndex].name}. Final Score: ${this.state.score}.`
+          );
+          break;
+        }
+      }
 
       if (this.state.timeLeft <= 0) {
         this.state.timeLeft = 0;

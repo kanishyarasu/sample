@@ -331,14 +331,30 @@ export class Renderer {
 
   drawSentries(ctx, w, h, sentries, time) {
     if (!sentries) return;
+    const minDim = Math.min(w, h);
     sentries.forEach((sentry) => {
       const sx = sentry.x * w;
       const sy = sentry.y * h;
-      const r = sentry.radius * Math.min(w, h);
+      const r = sentry.radius * minDim;
+      const warnR = sentry.warningRadius * minDim;
 
-      // Patrol alert zone
+      // Warning ring when sentry approaches player
+      if (sentry.warning) {
+        ctx.strokeStyle = `rgba(235, 95, 85, ${0.45 + Math.sin(time * 10) * 0.3})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, warnR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ff8a80";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("!", sx, sy - 16);
+      }
+
+      // Patrol collision zone
       const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, r);
-      grad.addColorStop(0, "rgba(235, 95, 85, 0.45)");
+      grad.addColorStop(0, "rgba(235, 95, 85, 0.55)");
       grad.addColorStop(1, "rgba(235, 95, 85, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();

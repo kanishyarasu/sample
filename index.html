@@ -39,21 +39,54 @@
       </div>
     </header>
 
-    <!-- Start / Title Screen -->
+    <!-- Start / Main Menu Screen -->
     <section id="start-screen" class="overlay">
-      <div class="overlay-card">
-        <p class="eyebrow">2D HTML5 Canvas Experience</p>
+      <div class="overlay-card menu-card">
+        <div class="menu-badge">Monsoon Edition</div>
         <h1 class="game-title">Monsoon Periscope</h1>
         <p class="game-subtitle">
-          Peer through the rain-streaked periscope across terraced hillside paddies.
+          Peer through the rain-streaked periscope across emerald hillside paddies.
           Spot glowing bamboo markers before the monsoon mist rolls in.
         </p>
-        <div class="controls-hint">
-          <span>Move: Mouse / Touch</span>
-          <span>•</span>
-          <span>Scan Target: Click / Tap</span>
+
+        <nav class="menu-actions" aria-label="Main Menu">
+          <button id="play-btn" class="primary-btn menu-btn" type="button">Play</button>
+          <button id="levels-btn" class="secondary-btn menu-btn" type="button">Level Selection</button>
+          <button id="instructions-btn" class="secondary-btn menu-btn" type="button">Instructions</button>
+          <button id="sound-btn" class="secondary-btn menu-btn sound-toggle" type="button" aria-pressed="true">
+            <span>Sound:</span>
+            <span id="sound-state" class="sound-pill">On</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Level Selection Screen -->
+    <section id="levels-screen" class="overlay hidden">
+      <div class="overlay-card wide-card">
+        <p class="eyebrow">9 Terraced Zones</p>
+        <h2 class="status-title">Level Selection</h2>
+        <p class="game-subtitle">Choose a hillside terrace to begin your periscope survey.</p>
+        <div id="level-grid" class="level-grid" role="list"></div>
+        <div class="screen-footer">
+          <button id="levels-back-btn" class="secondary-btn" type="button">Back to Menu</button>
         </div>
-        <button id="start-btn" class="primary-btn" type="button">Start Game</button>
+      </div>
+    </section>
+
+    <!-- Instructions Screen -->
+    <section id="instructions-screen" class="overlay hidden">
+      <div class="overlay-card">
+        <p class="eyebrow">Field Guide</p>
+        <h2 class="status-title">Instructions</h2>
+        <ul class="instructions-list">
+          <li><strong>Aim Periscope:</strong> Move your mouse or drag your finger across the paddy terraces.</li>
+          <li><strong>Scan Markers:</strong> Click or tap glowing bamboo floats inside your lens to spot them.</li>
+          <li><strong>Beat the Mist:</strong> Spot all markers before the timer runs out to unlock the next terrace.</li>
+        </ul>
+        <div class="screen-footer">
+          <button id="instructions-back-btn" class="secondary-btn" type="button">Back to Menu</button>
+        </div>
       </div>
     </section>
 
@@ -63,7 +96,10 @@
         <p id="status-eyebrow" class="eyebrow">Level Complete</p>
         <h2 id="status-title" class="status-title">Terrace Cleared</h2>
         <p id="status-message" class="game-subtitle"></p>
-        <button id="status-btn" class="primary-btn" type="button">Next Level</button>
+        <div class="status-actions">
+          <button id="status-btn" class="primary-btn" type="button">Next Level</button>
+          <button id="status-menu-btn" class="secondary-btn" type="button">Main Menu</button>
+        </div>
       </div>
     </section>
   </div>

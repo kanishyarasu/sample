@@ -1,10 +1,12 @@
 import { LEVELS } from "./levels.js";
 import { Renderer } from "./renderer.js";
+import { SoundManager } from "./audio.js";
 
 class MonsoonPeriscopeGame {
   constructor() {
     this.canvas = document.getElementById("game-canvas");
     this.renderer = new Renderer(this.canvas);
+    this.sound = new SoundManager();
 
     // HUD elements
     this.hud = document.getElementById("hud");
@@ -14,14 +16,27 @@ class MonsoonPeriscopeGame {
     this.hudScore = document.getElementById("hud-score");
     this.hudTime = document.getElementById("hud-time");
 
-    // Overlays
+    // Overlays & Menu Buttons
     this.startScreen = document.getElementById("start-screen");
-    this.startBtn = document.getElementById("start-btn");
+    this.playBtn = document.getElementById("play-btn");
+    this.levelsBtn = document.getElementById("levels-btn");
+    this.instructionsBtn = document.getElementById("instructions-btn");
+    this.soundBtn = document.getElementById("sound-btn");
+    this.soundState = document.getElementById("sound-state");
+
+    this.levelsScreen = document.getElementById("levels-screen");
+    this.levelGrid = document.getElementById("level-grid");
+    this.levelsBackBtn = document.getElementById("levels-back-btn");
+
+    this.instructionsScreen = document.getElementById("instructions-screen");
+    this.instructionsBackBtn = document.getElementById("instructions-back-btn");
+
     this.statusScreen = document.getElementById("status-screen");
     this.statusEyebrow = document.getElementById("status-eyebrow");
     this.statusTitle = document.getElementById("status-title");
     this.statusMessage = document.getElementById("status-message");
     this.statusBtn = document.getElementById("status-btn");
+    this.statusMenuBtn = document.getElementById("status-menu-btn");
 
     this.state = {
       mode: "menu", // menu | playing | levelComplete | gameOver | victory
@@ -34,24 +49,89 @@ class MonsoonPeriscopeGame {
     };
 
     this.lastFrame = performance.now();
+    this.buildLevelGrid();
     this.bindEvents();
     this.resize();
     requestAnimationFrame((ts) => this.loop(ts));
   }
 
+  buildLevelGrid() {
+    this.levelGrid.innerHTML = "";
+    LEVELS.forEach((level, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-tile";
+      btn.innerHTML = `
+        <span class="level-tile-num">Level ${level.id}</span>
+        <span class="level-tile-name">${level.name}</span>
+      `;
+      btn.addEventListener("click", () => {
+        this.sound.playClick();
+        this.startGame(index);
+      });
+      this.levelGrid.appendChild(btn);
+    });
+  }
+
+  showScreen(screen) {
+    this.startScreen.classList.add("hidden");
+    this.levelsScreen.classList.add("hidden");
+    this.instructionsScreen.classList.add("hidden");
+    this.statusScreen.classList.add("hidden");
+    if (screen) {
+      screen.classList.remove("hidden");
+    }
+  }
+
   bindEvents() {
     window.addEventListener("resize", () => this.resize());
 
-    this.startBtn.addEventListener("click", () => {
-      this.startGame();
+    this.playBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.startGame(0);
+    });
+
+    this.levelsBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.showScreen(this.levelsScreen);
+    });
+
+    this.levelsBackBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.showScreen(this.startScreen);
+    });
+
+    this.instructionsBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.showScreen(this.instructionsScreen);
+    });
+
+    this.instructionsBackBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.showScreen(this.startScreen);
+    });
+
+    this.soundBtn.addEventListener("click", () => {
+      const enabled = this.sound.toggle();
+      this.soundState.textContent = enabled ? "On" : "Off";
+      this.soundState.classList.toggle("off", !enabled);
+      this.soundBtn.setAttribute("aria-pressed", String(enabled));
     });
 
     this.statusBtn.addEventListener("click", () => {
+      this.sound.playClick();
       if (this.state.mode === "levelComplete") {
         this.loadLevel(this.state.levelIndex + 1);
       } else {
-        this.startGame();
+        this.startGame(0);
       }
+    });
+
+    this.statusMenuBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.state.mode = "menu";
+      this.hud.classList.add("hidden");
+      this.showScreen(this.startScreen);
     });
 
     const updatePointer = (clientX, clientY) => {
@@ -82,12 +162,11 @@ class MonsoonPeriscopeGame {
     this.canvas.height = Math.floor(height * dpr);
   }
 
-  startGame() {
+  startGame(levelIndex = 0) {
     this.state.score = 0;
-    this.startScreen.classList.add("hidden");
-    this.statusScreen.classList.add("hidden");
+    this.showScreen(null);
     this.hud.classList.remove("hidden");
-    this.loadLevel(0);
+    this.loadLevel(levelIndex);
   }
 
   loadLevel(index) {
@@ -122,10 +201,12 @@ class MonsoonPeriscopeGame {
       const dist = Math.hypot(px - tx, py - ty);
       if (dist <= target.radius * 1.65) {
         target.found = true;
+        this.sound.playScan();
         this.state.score += 100 + Math.ceil(this.state.timeLeft) * 2;
         this.updateHUD();
 
         if (this.state.targets.every((t) => t.found)) {
+          this.sound.playLevelComplete();
           this.handleLevelComplete();
         }
         break;

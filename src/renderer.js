@@ -360,7 +360,9 @@ export class Renderer {
       ctx.arc(0, 0, 20 + Math.sin(time * 3) * 1.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating crystal mirror
+      // Rotating crystal mirror with subtle prism lighting
+      ctx.shadowColor = prism.selected ? "rgba(242, 200, 130, 0.65)" : "rgba(107, 196, 156, 0.4)";
+      ctx.shadowBlur = prism.selected ? 14 : 8;
       ctx.fillStyle = "#a8e6cf";
       ctx.strokeStyle = prism.selected ? "#f2c882" : "#6bc49c";
       ctx.lineWidth = 2;

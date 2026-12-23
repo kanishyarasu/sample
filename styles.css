@@ -473,6 +473,28 @@ body {
   flex-wrap: wrap;
 }
 
+.status-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.stat-box {
+  background: rgba(18, 42, 47, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 10px 8px;
+}
+
+.stat-value {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 3px;
+}
+
 @keyframes gentleFloat {
   0%, 100% {
     transform: translateY(0px);

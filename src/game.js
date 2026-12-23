@@ -46,6 +46,9 @@ class MonsoonPeriscopeGame {
     this.statusBtn = document.getElementById("status-btn");
     this.statusReplayBtn = document.getElementById("status-replay-btn");
     this.statusMenuBtn = document.getElementById("status-menu-btn");
+    this.statScore = document.getElementById("stat-score");
+    this.statObjectives = document.getElementById("stat-objectives");
+    this.statStars = document.getElementById("stat-stars");
 
     const savedProgress = this.loadProgress();
     this.state = {
@@ -292,6 +295,7 @@ class MonsoonPeriscopeGame {
     this.state.levelIndex = index;
     this.state.timeLeft = level.timeLimit;
     this.state.mode = "playing";
+    this.statusBtn.classList.remove("hidden");
     this.statusScreen.classList.add("hidden");
 
     // Spawn targets across the terraced paddy area (y: 0.49 to 0.90)
@@ -478,26 +482,35 @@ class MonsoonPeriscopeGame {
 
     const starText = "★".repeat(earnedStars) + "☆".repeat(3 - earnedStars);
     const foundCount = this.state.targets.filter((t) => t.found).length;
-    this.statusEyebrow.textContent = isLast ? "All 9 Levels Complete" : `Level ${level.id} Completed • ${starText}`;
+    this.statusEyebrow.textContent = isLast ? "Victory • All 9 Levels Complete" : `Level ${level.id} Completed`;
     this.statusTitle.textContent = isLast ? "Master of the Monsoon" : `${level.name} Cleared`;
     this.statusMessage.textContent = isLast
-      ? `You spotted all ${foundCount}/${level.targets} markers across all 9 terraces. Final Score: ${this.state.score}.`
-      : `Progress: ${foundCount}/${level.targets} markers • Score: ${this.state.score} • Level ${level.id + 1} Unlocked!`;
-    this.statusBtn.textContent = isLast ? "Play Again" : "Next Level";
-    this.statusReplayBtn.classList.toggle("hidden", isLast);
+      ? "You conquered every monsoon terrace and guided the periscope safely to the crown."
+      : `${level.objective} Level ${level.id + 1} is now unlocked!`;
+    this.statScore.textContent = `${this.state.score}`;
+    this.statObjectives.textContent = `${foundCount} / ${level.targets}`;
+    this.statStars.textContent = starText;
+    this.statusBtn.textContent = isLast ? "Play Again" : "Continue";
+    this.statusReplayBtn.classList.remove("hidden");
     this.statusScreen.classList.remove("hidden");
   }
 
   handleGameOver(
     title = "Mist Rolled In",
-    message = `Time ran out on ${LEVELS[this.state.levelIndex].name}. Final Score: ${this.state.score}.`
+    message = `Time ran out on ${LEVELS[this.state.levelIndex].name}.`
   ) {
+    const level = LEVELS[this.state.levelIndex];
+    const foundCount = this.state.targets.filter((t) => t.found).length;
     this.state.mode = "gameOver";
-    this.statusEyebrow.textContent = "Visibility Lost";
+    this.statusEyebrow.textContent = `Game Over • Level ${level.id}`;
     this.statusTitle.textContent = title;
     this.statusMessage.textContent = message;
-    this.statusBtn.textContent = "Retry Game";
-    this.statusReplayBtn.classList.add("hidden");
+    this.statScore.textContent = `${this.state.score}`;
+    this.statObjectives.textContent = `${foundCount} / ${level.targets}`;
+    this.statStars.textContent = "☆☆☆";
+    this.statusBtn.textContent = "Continue";
+    this.statusBtn.classList.add("hidden");
+    this.statusReplayBtn.classList.remove("hidden");
     this.statusScreen.classList.remove("hidden");
   }
 

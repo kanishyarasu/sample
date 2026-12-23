@@ -154,15 +154,29 @@
       </div>
     </section>
 
-    <!-- Level Complete / Game Over / Victory Overlay -->
+    <!-- Level Complete / Win / Game Over Overlay -->
     <section id="status-screen" class="overlay hidden">
-      <div class="overlay-card">
+      <div class="overlay-card status-card">
         <p id="status-eyebrow" class="eyebrow">Level Complete</p>
         <h2 id="status-title" class="status-title">Terrace Cleared</h2>
         <p id="status-message" class="game-subtitle"></p>
+        <div id="status-stats" class="status-stats">
+          <div class="stat-box">
+            <span class="hud-label">Score</span>
+            <span id="stat-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">Objectives</span>
+            <span id="stat-objectives" class="stat-value">0 / 3</span>
+          </div>
+          <div class="stat-box">
+            <span class="hud-label">Stars</span>
+            <span id="stat-stars" class="stat-value">☆☆☆</span>
+          </div>
+        </div>
         <div class="status-actions">
-          <button id="status-btn" class="primary-btn" type="button">Next Level</button>
-          <button id="status-replay-btn" class="secondary-btn" type="button">Replay</button>
+          <button id="status-btn" class="primary-btn" type="button">Continue</button>
+          <button id="status-replay-btn" class="secondary-btn" type="button">Retry</button>
           <button id="status-menu-btn" class="secondary-btn" type="button">Main Menu</button>
         </div>
       </div>

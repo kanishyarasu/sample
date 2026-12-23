@@ -30,6 +30,7 @@ class MonsoonPeriscopeGame {
 
     this.instructionsScreen = document.getElementById("instructions-screen");
     this.instructionsBackBtn = document.getElementById("instructions-back-btn");
+    this.instructionsStartBtn = document.getElementById("instructions-start-btn");
 
     this.statusScreen = document.getElementById("status-screen");
     this.statusEyebrow = document.getElementById("status-eyebrow");
@@ -109,6 +110,11 @@ class MonsoonPeriscopeGame {
     this.instructionsBackBtn.addEventListener("click", () => {
       this.sound.playClick();
       this.showScreen(this.startScreen);
+    });
+
+    this.instructionsStartBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.startGame(0);
     });
 
     this.soundBtn.addEventListener("click", () => {

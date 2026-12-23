@@ -76,16 +76,63 @@
 
     <!-- Instructions Screen -->
     <section id="instructions-screen" class="overlay hidden">
-      <div class="overlay-card">
+      <div class="overlay-card wide-card instructions-card">
         <p class="eyebrow">Field Guide</p>
         <h2 class="status-title">Instructions</h2>
-        <ul class="instructions-list">
-          <li><strong>Aim Periscope:</strong> Move your mouse or drag your finger across the paddy terraces.</li>
-          <li><strong>Scan Markers:</strong> Click or tap glowing bamboo floats inside your lens to spot them.</li>
-          <li><strong>Beat the Mist:</strong> Spot all markers before the timer runs out to unlock the next terrace.</li>
-        </ul>
+
+        <div class="rules-grid">
+          <div class="rule-item">
+            <span class="rule-icon" aria-hidden="true">◈</span>
+            <div>
+              <strong>Prism Rotation</strong>
+              <p>Rotate the periscope prism to redirect your line of sight across flooded terraces and angled bunds.</p>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon" aria-hidden="true">⛨</span>
+            <div>
+              <strong>Safe Corridor Detection</strong>
+              <p>Scan through the mist to reveal safe, unblocked corridors between bamboo markers before moving.</p>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon" aria-hidden="true">◉</span>
+            <div>
+              <strong>Patrolling Sentries</strong>
+              <p>Watch for sweeping sentry lanterns along the ridges—stay out of their beam while lining up your scan.</p>
+            </div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon" aria-hidden="true">⇅</span>
+            <div>
+              <strong>Gravity Shifts</strong>
+              <p>Sudden monsoon squalls invert water currents and shift gravity, altering how floats and beams drift.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-panel" aria-label="Controls">
+          <div class="control-chip">
+            <span class="key-icon" aria-hidden="true">🖱️</span>
+            <span><strong>Mouse / Touch:</strong> Aim Periscope &amp; Scan</span>
+          </div>
+          <div class="control-chip">
+            <span class="key-icon" aria-hidden="true">Q / E</span>
+            <span><strong>Rotate Prism</strong></span>
+          </div>
+          <div class="control-chip">
+            <span class="key-icon" aria-hidden="true">WASD</span>
+            <span><strong>Pan / Navigate</strong></span>
+          </div>
+          <div class="control-chip">
+            <span class="key-icon" aria-hidden="true">Space</span>
+            <span><strong>Lock / Pulse Scan</strong></span>
+          </div>
+        </div>
+
         <div class="screen-footer">
-          <button id="instructions-back-btn" class="secondary-btn" type="button">Back to Menu</button>
+          <button id="instructions-back-btn" class="secondary-btn" type="button">Back</button>
+          <button id="instructions-start-btn" class="primary-btn" type="button">Start Level 1</button>
         </div>
       </div>
     </section>

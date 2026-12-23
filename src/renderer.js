@@ -1,0 +1,253 @@
+/**
+ * Canvas 2D renderer for Monsoon Periscope.
+ * Draws the monsoon sky, distant hills, terraced hillside paddy fields,
+ * swaying rice stalks, rain streaks, mist, targets, and the periscope reticle.
+ */
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.raindrops = [];
+    this.ripples = [];
+    this.initRain(160);
+  }
+
+  initRain(count) {
+    this.raindrops = Array.from({ length: count }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      len: 12 + Math.random() * 18,
+      speed: 0.6 + Math.random() * 0.7,
+    }));
+  }
+
+  render(state) {
+    const { ctx, canvas } = this;
+    const w = canvas.width;
+    const h = canvas.height;
+    const { time, level, pointer, targets, isPlaying } = state;
+
+    ctx.clearRect(0, 0, w, h);
+
+    this.drawSky(ctx, w, h);
+    this.drawDistantHills(ctx, w, h, level.mistDensity);
+    this.drawPaddyTerraces(ctx, w, h, time, level.windSpeed);
+    this.drawTargets(ctx, w, h, targets, time);
+    this.drawRain(ctx, w, h, time, level.rainIntensity, level.windSpeed);
+    this.drawMist(ctx, w, h, time, level.mistDensity);
+
+    if (isPlaying) {
+      this.drawPeriscopeOverlay(ctx, w, h, pointer);
+    } else {
+      this.drawAmbientVignette(ctx, w, h);
+    }
+  }
+
+  drawSky(ctx, w, h) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h * 0.52);
+    grad.addColorStop(0, "#102229");
+    grad.addColorStop(0.55, "#1f3e46");
+    grad.addColorStop(1, "#3b5f63");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  drawDistantHills(ctx, w, h, mistDensity) {
+    const layers = [
+      { y: 0.34, amp: 0.045, freq: 2.2, color: "#1d383c", phase: 0.4 },
+      { y: 0.41, amp: 0.038, freq: 3.1, color: "#224344", phase: 1.7 },
+    ];
+
+    layers.forEach((layer) => {
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 16) {
+        const nx = x / w;
+        const y =
+          h * layer.y +
+          Math.sin(nx * Math.PI * layer.freq + layer.phase) * h * layer.amp +
+          Math.cos(nx * Math.PI * (layer.freq * 1.7)) * h * (layer.amp * 0.4);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fillStyle = layer.color;
+      ctx.fill();
+    });
+
+    // Soft mist band between hills and paddies
+    const mistGrad = ctx.createLinearGradient(0, h * 0.32, 0, h * 0.52);
+    mistGrad.addColorStop(0, `rgba(175, 208, 202, ${0.06 + mistDensity * 0.14})`);
+    mistGrad.addColorStop(1, "rgba(175, 208, 202, 0)");
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, h * 0.32, w, h * 0.2);
+  }
+
+  drawPaddyTerraces(ctx, w, h, time, windSpeed) {
+    const terraces = [
+      { y: 0.47, water: "#2a4e4d", bund: "#1c3631", stalkColor: "#487c5d", rows: 14 },
+      { y: 0.57, water: "#274a49", bund: "#19312c", stalkColor: "#4e8763", rows: 18 },
+      { y: 0.69, water: "#234444", bund: "#152b26", stalkColor: "#54916a", rows: 22 },
+      { y: 0.83, water: "#1e3c3c", bund: "#112420", stalkColor: "#5b9b70", rows: 26 },
+    ];
+
+    terraces.forEach((t, idx) => {
+      const topY = h * t.y;
+      const nextY = idx < terraces.length - 1 ? h * terraces[idx + 1].y : h;
+
+      // Watered paddy surface
+      ctx.beginPath();
+      ctx.moveTo(0, topY);
+      for (let x = 0; x <= w; x += 24) {
+        const curve = Math.sin((x / w) * Math.PI * 2 + idx * 1.1) * 7;
+        ctx.lineTo(x, topY + curve);
+      }
+      ctx.lineTo(w, nextY + 20);
+      ctx.lineTo(0, nextY + 20);
+      ctx.closePath();
+      ctx.fillStyle = t.water;
+      ctx.fill();
+
+      // Subtle sky reflection sheen on water
+      const sheen = ctx.createLinearGradient(0, topY, 0, nextY);
+      sheen.addColorStop(0, "rgba(155, 205, 198, 0.10)");
+      sheen.addColorStop(1, "rgba(15, 35, 36, 0.12)");
+      ctx.fillStyle = sheen;
+      ctx.fill();
+
+      // Earthen bund rim
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 24) {
+        const curve = Math.sin((x / w) * Math.PI * 2 + idx * 1.1) * 7;
+        if (x === 0) ctx.moveTo(x, topY + curve);
+        else ctx.lineTo(x, topY + curve);
+      }
+      ctx.strokeStyle = t.bund;
+      ctx.lineWidth = 4 + idx * 1.2;
+      ctx.stroke();
+
+      // Swaying rice stalks
+      ctx.strokeStyle = t.stalkColor;
+      ctx.lineWidth = 1.4;
+      const step = w / t.rows;
+      for (let i = 0; i < t.rows; i++) {
+        const bx = i * step + step * 0.5;
+        const by = topY + 12 + ((i * 19) % Math.max(12, (nextY - topY) * 0.55));
+        const sway = Math.sin(time * (1.8 + windSpeed) + i * 0.7 + idx) * (4 + windSpeed * 3);
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx + sway * 0.5, by - 9, bx + sway, by - 16 - idx * 2);
+        ctx.stroke();
+      }
+    });
+  }
+
+  drawTargets(ctx, w, h, targets, time) {
+    targets.forEach((target) => {
+      if (target.found) return;
+      const x = target.x * w;
+      const y = target.y * h;
+      const pulse = 1 + Math.sin(time * 3.5 + target.phase) * 0.12;
+      const r = target.radius * pulse;
+
+      // Warm lantern glow
+      const glow = ctx.createRadialGradient(x, y, 2, x, y, r * 1.7);
+      glow.addColorStop(0, "rgba(244, 199, 114, 0.85)");
+      glow.addColorStop(0.5, "rgba(232, 184, 109, 0.28)");
+      glow.addColorStop(1, "rgba(232, 184, 109, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bamboo float marker
+      ctx.fillStyle = "#f7d488";
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(5, target.radius * 0.35), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 240, 200, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.75, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+  }
+
+  drawRain(ctx, w, h, time, intensity, windSpeed) {
+    const activeCount = Math.floor(this.raindrops.length * intensity);
+    const windOffset = 0.14 * windSpeed;
+
+    ctx.strokeStyle = `rgba(195, 226, 228, ${0.18 + intensity * 0.22})`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+
+    for (let i = 0; i < activeCount; i++) {
+      const drop = this.raindrops[i];
+      const x = ((drop.x + time * windOffset * drop.speed) % 1) * w;
+      const y = ((drop.y + time * drop.speed * 1.45) % 1) * h;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + drop.len * windOffset * 1.8, y + drop.len);
+    }
+    ctx.stroke();
+  }
+
+  drawMist(ctx, w, h, time, mistDensity) {
+    const drift = Math.sin(time * 0.25) * 30;
+    const grad = ctx.createLinearGradient(0, h * 0.4, 0, h);
+    grad.addColorStop(0, `rgba(180, 212, 206, ${mistDensity * 0.12})`);
+    grad.addColorStop(1, `rgba(12, 28, 32, ${mistDensity * 0.25})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(drift * 0.1, h * 0.4, w, h * 0.6);
+  }
+
+  drawPeriscopeOverlay(ctx, w, h, pointer) {
+    const px = pointer.x * w;
+    const py = pointer.y * h;
+    const lensRadius = Math.min(w, h) * 0.26;
+
+    // Darkened outer mask outside the periscope lens
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.arc(px, py, lensRadius, 0, Math.PI * 2, true);
+    ctx.fillStyle = "rgba(6, 14, 17, 0.72)";
+    ctx.fill();
+    ctx.restore();
+
+    // Brass/slate periscope ring
+    ctx.strokeStyle = "rgba(232, 184, 109, 0.65)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(px, py, lensRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crosshair lines
+    ctx.strokeStyle = "rgba(168, 213, 194, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px - lensRadius, py);
+    ctx.lineTo(px - 14, py);
+    ctx.moveTo(px + 14, py);
+    ctx.lineTo(px + lensRadius, py);
+    ctx.moveTo(px, py - lensRadius);
+    ctx.lineTo(px, py - 14);
+    ctx.moveTo(px, py + 14);
+    ctx.lineTo(px, py + lensRadius);
+    ctx.stroke();
+
+    // Center reticle dot
+    ctx.strokeStyle = "rgba(232, 184, 109, 0.85)";
+    ctx.beginPath();
+    ctx.arc(px, py, 10, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  drawAmbientVignette(ctx, w, h) {
+    const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.75);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, "rgba(5, 12, 15, 0.55)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+}

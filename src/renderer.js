@@ -25,7 +25,7 @@ export class Renderer {
     const { ctx, canvas } = this;
     const w = canvas.width;
     const h = canvas.height;
-    const { time, level, pointer, targets, prisms, sentries, beamPoints, corridorAligned, waterLevel, alertFlash, isPlaying } = state;
+    const { time, level, pointer, targets, prisms, sentries, beamPoints, corridorAligned, waterLevel, gravityDir, gravityAngle, gravityFlash, alertFlash, isPlaying } = state;
 
     ctx.clearRect(0, 0, w, h);
 
@@ -35,9 +35,9 @@ export class Renderer {
     if (isPlaying) {
       this.drawSluiceGate(ctx, w, h);
       this.drawSafeCorridorBeam(ctx, w, h, beamPoints, corridorAligned, alertFlash);
-      this.drawPrisms(ctx, w, h, prisms, time);
+      this.drawPrisms(ctx, w, h, prisms, time, gravityAngle);
       this.drawSentries(ctx, w, h, sentries, time);
-      this.drawRunoffWater(ctx, w, h, time, waterLevel);
+      this.drawRunoffWater(ctx, w, h, time, waterLevel, gravityAngle);
     }
     this.drawTargets(ctx, w, h, targets, time);
     this.drawRain(ctx, w, h, time, level.rainIntensity, level.windSpeed);
@@ -45,6 +45,9 @@ export class Renderer {
 
     if (isPlaying) {
       this.drawPeriscopeOverlay(ctx, w, h, pointer);
+      if (gravityFlash > 0) {
+        this.drawGravityShiftBanner(ctx, w, h, gravityFlash, gravityDir);
+      }
     } else {
       this.drawAmbientVignette(ctx, w, h);
     }
@@ -300,14 +303,14 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawPrisms(ctx, w, h, prisms, time) {
+  drawPrisms(ctx, w, h, prisms, time, gravityAngle = 0) {
     if (!prisms) return;
     prisms.forEach((prism) => {
       const px = prism.x * w;
       const py = prism.y * h;
       ctx.save();
       ctx.translate(px, py);
-      ctx.rotate(prism.angle);
+      ctx.rotate(prism.angle + gravityAngle);
 
       // Prism stalk base
       ctx.fillStyle = prism.selected ? "rgba(232, 184, 109, 0.25)" : "rgba(107, 196, 156, 0.14)";
@@ -370,11 +373,14 @@ export class Renderer {
     });
   }
 
-  drawRunoffWater(ctx, w, h, time, waterLevel) {
+  drawRunoffWater(ctx, w, h, time, waterLevel, gravityAngle = 0) {
     if (!waterLevel || waterLevel <= 0) return;
     const surfaceY = h * (1 - waterLevel * 0.52);
 
     ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(gravityAngle);
+    ctx.translate(-w / 2, -h / 2);
     ctx.beginPath();
     ctx.moveTo(0, h);
     for (let x = 0; x <= w; x += 20) {
@@ -400,6 +406,29 @@ export class Renderer {
     ctx.strokeStyle = waterLevel >= 0.72 ? "rgba(255, 138, 128, 0.8)" : "rgba(168, 226, 224, 0.65)";
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawGravityShiftBanner(ctx, w, h, gravityFlash, gravityDir) {
+    const labels = ["DOWN", "LEFT", "UP", "RIGHT"];
+    const alpha = Math.min(1, gravityFlash);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "rgba(13, 30, 36, 0.85)";
+    ctx.strokeStyle = "#e8b86d";
+    ctx.lineWidth = 2;
+    const bw = 240;
+    const bh = 44;
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - bw / 2, h * 0.16, bw, bh, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e8b86d";
+    ctx.font = "bold 14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`GRAVITY SHIFT 90° → ${labels[gravityDir]}`, w / 2, h * 0.16 + bh / 2);
     ctx.restore();
   }
 }

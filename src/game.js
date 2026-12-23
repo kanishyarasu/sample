@@ -56,6 +56,10 @@ class MonsoonPeriscopeGame {
       beamPoints: [],
       corridorAligned: false,
       waterLevel: 0.08,
+      actionCount: 0,
+      gravityDir: 0, // 0: Down, 1: Left, 2: Up, 3: Right
+      gravityAngle: 0,
+      gravityFlash: 0,
       alertFlash: 0,
       sentryCooldown: 0,
     };
@@ -204,14 +208,19 @@ class MonsoonPeriscopeGame {
       } else if (key === "tab") {
         e.preventDefault();
         this.cycleSelectedPrism();
-      } else if (key === "w") {
-        this.state.pointer.y = Math.max(0.45, this.state.pointer.y - 0.04);
-      } else if (key === "s") {
-        this.state.pointer.y = Math.min(0.95, this.state.pointer.y + 0.04);
-      } else if (key === "a") {
-        this.state.pointer.x = Math.max(0.05, this.state.pointer.x - 0.04);
-      } else if (key === "d") {
-        this.state.pointer.x = Math.min(0.95, this.state.pointer.x + 0.04);
+      } else if (key === "w" || key === "s" || key === "a" || key === "d") {
+        const step = 0.04;
+        let dx = key === "d" ? step : key === "a" ? -step : 0;
+        let dy = key === "s" ? step : key === "w" ? -step : 0;
+        // Rotate movement vector by gravityDir (90° CW per step)
+        for (let i = 0; i < this.state.gravityDir; i++) {
+          const nextDx = -dy;
+          const nextDy = dx;
+          dx = nextDx;
+          dy = nextDy;
+        }
+        this.state.pointer.x = Math.max(0.05, Math.min(0.95, this.state.pointer.x + dx));
+        this.state.pointer.y = Math.max(0.45, Math.min(0.95, this.state.pointer.y + dy));
       }
     });
 
@@ -286,10 +295,23 @@ class MonsoonPeriscopeGame {
     });
 
     this.state.waterLevel = 0.08;
+    this.state.actionCount = 0;
+    this.state.gravityDir = 0;
+    this.state.gravityAngle = 0;
+    this.state.gravityFlash = 0;
     this.state.alertFlash = 0;
     this.state.sentryCooldown = 0;
     this.updateBeam();
     this.updateHUD();
+  }
+
+  registerPlayerAction() {
+    this.state.actionCount += 1;
+    if (this.state.actionCount % 5 === 0) {
+      this.state.gravityDir = (this.state.gravityDir + 1) % 4;
+      this.state.gravityFlash = 1.4;
+      this.sound.playLevelComplete();
+    }
   }
 
   tryRotatePrismAtPointer() {
@@ -307,6 +329,7 @@ class MonsoonPeriscopeGame {
           prism.targetAngle += Math.PI / 2;
           prism.isRotating = true;
           this.sound.playClick();
+          this.registerPlayerAction();
         }
         return true;
       }
@@ -320,6 +343,7 @@ class MonsoonPeriscopeGame {
     selected.targetAngle += delta;
     selected.isRotating = true;
     this.sound.playClick();
+    this.registerPlayerAction();
   }
 
   cycleSelectedPrism() {
@@ -366,6 +390,7 @@ class MonsoonPeriscopeGame {
       if (dist <= target.radius * 1.65) {
         target.found = true;
         this.sound.playScan();
+        this.registerPlayerAction();
         this.state.score += 100 + Math.ceil(this.state.timeLeft) * 2;
         this.updateHUD();
 
@@ -429,7 +454,12 @@ class MonsoonPeriscopeGame {
     if (this.state.mode === "playing") {
       this.state.timeLeft -= dt;
       this.state.alertFlash = Math.max(0, this.state.alertFlash - dt);
+      this.state.gravityFlash = Math.max(0, this.state.gravityFlash - dt);
       this.state.sentryCooldown = Math.max(0, this.state.sentryCooldown - dt);
+
+      // Smoothly animate gravity angle
+      const targetGravAngle = this.state.gravityDir * (Math.PI / 2);
+      this.state.gravityAngle += (targetGravAngle - this.state.gravityAngle) * Math.min(1, dt * 8);
 
       // Smoothly animate 90-degree prism rotations
       let beamNeedsUpdate = false;
@@ -483,8 +513,14 @@ class MonsoonPeriscopeGame {
 
       // Gradually raise monsoon runoff water level
       this.state.waterLevel = Math.min(1, this.state.waterLevel + dt * (0.014 + this.state.levelIndex * 0.002));
-      const waterSurfaceY = 1 - this.state.waterLevel * 0.52;
-      if (this.state.pointer.y >= waterSurfaceY) {
+      const depth = this.state.waterLevel * 0.52;
+      const flooded =
+        (this.state.gravityDir === 0 && this.state.pointer.y >= 1 - depth) ||
+        (this.state.gravityDir === 1 && this.state.pointer.x <= depth) ||
+        (this.state.gravityDir === 2 && this.state.pointer.y <= depth) ||
+        (this.state.gravityDir === 3 && this.state.pointer.x >= 1 - depth);
+
+      if (flooded) {
         this.state.alertFlash = 0.6;
         this.handleGameOver(
           "Flooded by Runoff",
@@ -511,6 +547,9 @@ class MonsoonPeriscopeGame {
       beamPoints: this.state.beamPoints,
       corridorAligned: this.state.corridorAligned,
       waterLevel: this.state.waterLevel,
+      gravityDir: this.state.gravityDir,
+      gravityAngle: this.state.gravityAngle,
+      gravityFlash: this.state.gravityFlash,
       alertFlash: this.state.alertFlash,
       isPlaying: this.state.mode === "playing",
     });

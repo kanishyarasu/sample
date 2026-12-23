@@ -275,6 +275,9 @@ class MonsoonPeriscopeGame {
     });
 
     window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+        e.preventDefault();
+      }
       if (e.key === "Escape" || e.key.toLowerCase() === "p") {
         if (this.state.mode === "playing") {
           this.sound.playClick();
@@ -297,6 +300,14 @@ class MonsoonPeriscopeGame {
       } else if (key === "tab") {
         e.preventDefault();
         this.cycleSelectedPrism();
+      } else if (key === " " || key === "enter") {
+        this.checkTargetHit();
+      } else if (key >= "1" && key <= "5") {
+        const idx = Number.parseInt(key, 10) - 1;
+        if (idx < this.state.prisms.length) {
+          this.state.prisms.forEach((p, i) => { p.selected = i === idx; });
+          this.sound.playClick();
+        }
       } else if (key === "w" || key === "s" || key === "a" || key === "d") {
         const step = 0.04;
         let dx = key === "d" ? step : key === "a" ? -step : 0;
@@ -314,7 +325,7 @@ class MonsoonPeriscopeGame {
     });
 
     this.canvas.addEventListener("click", (e) => {
-      if (this.state.mode !== "playing") return;
+      if (this.state.mode !== "playing" || e.target !== this.canvas) return;
       updatePointer(e.clientX, e.clientY);
       if (!this.tryRotatePrismAtPointer()) {
         this.checkTargetHit();

@@ -40,6 +40,7 @@ class MonsoonPeriscopeGame {
     this.statusTitle = document.getElementById("status-title");
     this.statusMessage = document.getElementById("status-message");
     this.statusBtn = document.getElementById("status-btn");
+    this.statusReplayBtn = document.getElementById("status-replay-btn");
     this.statusMenuBtn = document.getElementById("status-menu-btn");
 
     this.state = {
@@ -171,6 +172,12 @@ class MonsoonPeriscopeGame {
       } else {
         this.startGame(0);
       }
+    });
+
+    this.statusReplayBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.showScreen(null);
+      this.loadLevel(this.state.levelIndex);
     });
 
     this.statusMenuBtn.addEventListener("click", () => {
@@ -412,12 +419,15 @@ class MonsoonPeriscopeGame {
     }
     this.state.mode = isLast ? "victory" : "levelComplete";
 
-    this.statusEyebrow.textContent = isLast ? "All 9 Levels Complete" : `Level ${this.state.levelIndex + 1} Complete`;
-    this.statusTitle.textContent = isLast ? "Master of the Monsoon" : `${LEVELS[this.state.levelIndex].name} Cleared`;
+    const level = LEVELS[this.state.levelIndex];
+    const foundCount = this.state.targets.filter((t) => t.found).length;
+    this.statusEyebrow.textContent = isLast ? "All 9 Levels Complete" : `Level ${level.id} Completed`;
+    this.statusTitle.textContent = isLast ? "Master of the Monsoon" : `${level.name} Cleared`;
     this.statusMessage.textContent = isLast
-      ? `You spotted every marker across all 9 terraces. Final Score: ${this.state.score}.`
-      : `Current Score: ${this.state.score}. Prepare for ${LEVELS[this.state.levelIndex + 1].name}.`;
+      ? `You spotted all ${foundCount}/${level.targets} markers across all 9 terraces. Final Score: ${this.state.score}.`
+      : `Progress: ${foundCount}/${level.targets} markers spotted • Score: ${this.state.score} • Level ${level.id + 1} Unlocked!`;
     this.statusBtn.textContent = isLast ? "Play Again" : "Next Level";
+    this.statusReplayBtn.classList.toggle("hidden", isLast);
     this.statusScreen.classList.remove("hidden");
   }
 
@@ -430,6 +440,7 @@ class MonsoonPeriscopeGame {
     this.statusTitle.textContent = title;
     this.statusMessage.textContent = message;
     this.statusBtn.textContent = "Retry Game";
+    this.statusReplayBtn.classList.add("hidden");
     this.statusScreen.classList.remove("hidden");
   }
 

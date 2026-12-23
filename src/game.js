@@ -52,6 +52,7 @@ class MonsoonPeriscopeGame {
       time: 0,
       pointer: { x: 0.5, y: 0.6 },
       targets: [],
+      sluiceNodes: [{ x: 0.08, y: 0.52 }],
       prisms: [],
       sentries: [],
       beamPoints: [],
@@ -271,12 +272,29 @@ class MonsoonPeriscopeGame {
       found: false,
     }));
 
+    // Terrace-sluice nodes (multiple nodes on Level 2+)
+    this.state.sluiceNodes =
+      index >= 1
+        ? [
+            { x: 0.08, y: 0.52 },
+            { x: 0.08, y: 0.74 },
+          ]
+        : [{ x: 0.08, y: 0.52 }];
+
     // Spawn prism stalks for terrace-sluice periscope redirection
-    this.state.prisms = [
-      { x: 0.28, y: 0.56, angle: 0, targetAngle: 0, isRotating: false, selected: true },
-      { x: 0.54, y: 0.68, angle: Math.PI / 2, targetAngle: Math.PI / 2, isRotating: false, selected: false },
-      { x: 0.76, y: 0.58, angle: 0, targetAngle: 0, isRotating: false, selected: false },
-    ];
+    this.state.prisms =
+      index >= 1
+        ? [
+            { x: 0.24, y: 0.54, angle: Math.PI / 2, targetAngle: Math.PI / 2, isRotating: false, selected: true },
+            { x: 0.44, y: 0.72, angle: Math.PI, targetAngle: Math.PI, isRotating: false, selected: false },
+            { x: 0.64, y: 0.58, angle: -Math.PI / 2, targetAngle: -Math.PI / 2, isRotating: false, selected: false },
+            { x: 0.82, y: 0.74, angle: 0, targetAngle: 0, isRotating: false, selected: false },
+          ]
+        : [
+            { x: 0.28, y: 0.56, angle: 0, targetAngle: 0, isRotating: false, selected: true },
+            { x: 0.54, y: 0.68, angle: Math.PI / 2, targetAngle: Math.PI / 2, isRotating: false, selected: false },
+            { x: 0.76, y: 0.58, angle: 0, targetAngle: 0, isRotating: false, selected: false },
+          ];
 
     // Spawn patrolling sentries along predefined paddy bund patrol paths
     const patrolPaths = [
@@ -285,7 +303,7 @@ class MonsoonPeriscopeGame {
       [{ x: 0.30, y: 0.76 }, { x: 0.72, y: 0.76 }],
       [{ x: 0.18, y: 0.84 }, { x: 0.52, y: 0.84 }, { x: 0.52, y: 0.72 }],
     ];
-    const sentryCount = Math.min(patrolPaths.length, 1 + Math.floor(index / 2));
+    const sentryCount = Math.min(patrolPaths.length, 1 + index);
     this.state.sentries = Array.from({ length: sentryCount }, (_, i) => {
       const path = patrolPaths[i];
       return {
@@ -522,8 +540,8 @@ class MonsoonPeriscopeGame {
         }
       }
 
-      // Gradually raise monsoon runoff water level
-      this.state.waterLevel = Math.min(1, this.state.waterLevel + dt * (0.014 + this.state.levelIndex * 0.002));
+      // Gradually raise monsoon runoff water level (faster on Level 2+)
+      this.state.waterLevel = Math.min(1, this.state.waterLevel + dt * (0.014 + this.state.levelIndex * 0.004));
       const depth = this.state.waterLevel * 0.52;
       const flooded =
         (this.state.gravityDir === 0 && this.state.pointer.y >= 1 - depth) ||
@@ -553,6 +571,7 @@ class MonsoonPeriscopeGame {
       level: LEVELS[this.state.levelIndex],
       pointer: this.state.pointer,
       targets: this.state.targets,
+      sluiceNodes: this.state.sluiceNodes,
       prisms: this.state.prisms,
       sentries: this.state.sentries,
       beamPoints: this.state.beamPoints,

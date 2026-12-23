@@ -25,7 +25,7 @@ export class Renderer {
     const { ctx, canvas } = this;
     const w = canvas.width;
     const h = canvas.height;
-    const { time, level, pointer, targets, prisms, sentries, beamPoints, corridorAligned, waterLevel, gravityDir, gravityAngle, gravityFlash, alertFlash, isPlaying } = state;
+    const { time, level, pointer, targets, sluiceNodes, prisms, sentries, beamPoints, corridorAligned, waterLevel, gravityDir, gravityAngle, gravityFlash, alertFlash, isPlaying } = state;
 
     ctx.clearRect(0, 0, w, h);
 
@@ -33,7 +33,7 @@ export class Renderer {
     this.drawDistantHills(ctx, w, h, level.mistDensity);
     this.drawPaddyTerraces(ctx, w, h, time, level.windSpeed);
     if (isPlaying) {
-      this.drawSluiceGate(ctx, w, h);
+      this.drawSluiceGate(ctx, w, h, sluiceNodes);
       this.drawSafeCorridorBeam(ctx, w, h, beamPoints, corridorAligned, alertFlash);
       this.drawPrisms(ctx, w, h, prisms, time, gravityAngle);
       this.drawSentries(ctx, w, h, sentries, time);
@@ -261,21 +261,23 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
   }
 
-  drawSluiceGate(ctx, w, h) {
-    const sx = w * 0.08;
-    const sy = h * 0.52;
-    ctx.fillStyle = "#162d2b";
-    ctx.strokeStyle = "rgba(232, 184, 109, 0.75)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(sx - 14, sy - 18, 28, 36, 6);
-    ctx.fill();
-    ctx.stroke();
+  drawSluiceGate(ctx, w, h, sluiceNodes = [{ x: 0.08, y: 0.52 }]) {
+    sluiceNodes.forEach((node) => {
+      const sx = w * node.x;
+      const sy = h * node.y;
+      ctx.fillStyle = "#162d2b";
+      ctx.strokeStyle = "rgba(232, 184, 109, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(sx - 14, sy - 18, 28, 36, 6);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = "#e8b86d";
-    ctx.beginPath();
-    ctx.arc(sx, sy, 5, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = "#e8b86d";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   drawSafeCorridorBeam(ctx, w, h, beamPoints, corridorAligned, alertFlash) {

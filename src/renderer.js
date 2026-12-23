@@ -29,9 +29,10 @@ export class Renderer {
 
     ctx.clearRect(0, 0, w, h);
 
-    this.drawSky(ctx, w, h);
-    this.drawDistantHills(ctx, w, h, level.mistDensity);
-    this.drawPaddyTerraces(ctx, w, h, time, level.windSpeed);
+    this.drawSky(ctx, w, h, level.palette);
+    this.drawDistantHills(ctx, w, h, level.mistDensity, level.palette);
+    this.drawPaddyTerraces(ctx, w, h, time, level.windSpeed, level.palette);
+    this.drawEnvironmentProps(ctx, w, h, time, level);
     if (isPlaying) {
       this.drawSluiceGate(ctx, w, h, sluiceNodes);
       this.drawSafeCorridorBeam(ctx, w, h, beamPoints, corridorAligned, alertFlash);
@@ -53,19 +54,20 @@ export class Renderer {
     }
   }
 
-  drawSky(ctx, w, h) {
+  drawSky(ctx, w, h, palette) {
     const grad = ctx.createLinearGradient(0, 0, 0, h * 0.52);
-    grad.addColorStop(0, "#102229");
-    grad.addColorStop(0.55, "#1f3e46");
-    grad.addColorStop(1, "#3b5f63");
+    grad.addColorStop(0, palette?.skyTop || "#102229");
+    grad.addColorStop(0.55, palette?.skyMid || "#1f3e46");
+    grad.addColorStop(1, palette?.skyBot || "#3b5f63");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
   }
 
-  drawDistantHills(ctx, w, h, mistDensity) {
+  drawDistantHills(ctx, w, h, mistDensity, palette) {
+    const hillColor = palette?.hill || "#1d383c";
     const layers = [
-      { y: 0.34, amp: 0.045, freq: 2.2, color: "#1d383c", phase: 0.4 },
-      { y: 0.41, amp: 0.038, freq: 3.1, color: "#224344", phase: 1.7 },
+      { y: 0.34, amp: 0.045, freq: 2.2, color: hillColor, phase: 0.4 },
+      { y: 0.41, amp: 0.038, freq: 3.1, color: hillColor, phase: 1.7 },
     ];
 
     layers.forEach((layer) => {
@@ -93,12 +95,14 @@ export class Renderer {
     ctx.fillRect(0, h * 0.32, w, h * 0.2);
   }
 
-  drawPaddyTerraces(ctx, w, h, time, windSpeed) {
+  drawPaddyTerraces(ctx, w, h, time, windSpeed, palette) {
+    const waterBase = palette?.water || "#274a49";
+    const stalkBase = palette?.stalk || "#4e8763";
     const terraces = [
-      { y: 0.47, water: "#2a4e4d", bund: "#1c3631", stalkColor: "#487c5d", rows: 14 },
-      { y: 0.57, water: "#274a49", bund: "#19312c", stalkColor: "#4e8763", rows: 18 },
-      { y: 0.69, water: "#234444", bund: "#152b26", stalkColor: "#54916a", rows: 22 },
-      { y: 0.83, water: "#1e3c3c", bund: "#112420", stalkColor: "#5b9b70", rows: 26 },
+      { y: 0.47, water: waterBase, bund: "#1c3631", stalkColor: stalkBase, rows: 14 },
+      { y: 0.57, water: waterBase, bund: "#19312c", stalkColor: stalkBase, rows: 18 },
+      { y: 0.69, water: waterBase, bund: "#152b26", stalkColor: stalkBase, rows: 22 },
+      { y: 0.83, water: waterBase, bund: "#112420", stalkColor: stalkBase, rows: 26 },
     ];
 
     terraces.forEach((t, idx) => {
@@ -150,6 +154,42 @@ export class Renderer {
         ctx.stroke();
       }
     });
+  }
+
+  drawEnvironmentProps(ctx, w, h, time, level) {
+    const seed = level.id || 1;
+    // Water channels between terraces
+    ctx.save();
+    ctx.strokeStyle = "rgba(145, 206, 204, 0.22)";
+    ctx.lineWidth = 3;
+    for (let c = 0; c < 2; c++) {
+      const cx = w * (0.18 + ((seed * 0.17 + c * 0.35) % 0.65));
+      ctx.beginPath();
+      ctx.moveTo(cx, h * 0.48);
+      ctx.quadraticCurveTo(cx + Math.sin(time + c) * 8, h * 0.68, cx + 18, h * 0.92);
+      ctx.stroke();
+    }
+
+    // Rocks & water plants
+    const propCount = 4 + (seed % 4);
+    for (let i = 0; i < propCount; i++) {
+      const px = w * (0.12 + ((seed * 29 + i * 47) % 76) / 100);
+      const py = h * (0.52 + ((seed * 13 + i * 19) % 38) / 100);
+      if (i % 2 === 0) {
+        // Mossy rock
+        ctx.fillStyle = "#263836";
+        ctx.beginPath();
+        ctx.ellipse(px, py, 10 + (i % 3) * 3, 6 + (i % 2) * 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Floating lily/water plant
+        ctx.fillStyle = "rgba(92, 158, 114, 0.65)";
+        ctx.beginPath();
+        ctx.arc(px + Math.sin(time * 1.5 + i) * 2, py, 6, 0.2, Math.PI * 1.85);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   drawTargets(ctx, w, h, targets, time) {

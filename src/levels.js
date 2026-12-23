@@ -16,6 +16,7 @@ export const LEVELS = [
     targetRadius: 24,
     waterSpeed: 0.012,
     sentryCount: 1,
+    palette: { skyTop: "#102229", skyMid: "#1f3e46", skyBot: "#3b5f63", hill: "#1d383c", water: "#2a4e4d", stalk: "#4e8763" },
     sluiceNodes: [{ x: 0.08, y: 0.52 }],
     prisms: [
       { x: 0.28, y: 0.56, angle: 0 },
@@ -36,6 +37,7 @@ export const LEVELS = [
     targetRadius: 22,
     waterSpeed: 0.015,
     sentryCount: 2,
+    palette: { skyTop: "#0e2624", skyMid: "#1c4740", skyBot: "#3a6b5e", hill: "#183b34", water: "#24544c", stalk: "#589c70" },
     sluiceNodes: [{ x: 0.08, y: 0.52 }, { x: 0.08, y: 0.74 }],
     prisms: [
       { x: 0.24, y: 0.54, angle: Math.PI / 2 },
@@ -57,6 +59,7 @@ export const LEVELS = [
     targetRadius: 21,
     waterSpeed: 0.018,
     sentryCount: 2,
+    palette: { skyTop: "#12242e", skyMid: "#234352", skyBot: "#436b78", hill: "#1f3a45", water: "#284d59", stalk: "#4b856b" },
     sluiceNodes: [{ x: 0.08, y: 0.54 }, { x: 0.08, y: 0.78 }],
     prisms: [
       { x: 0.22, y: 0.64, angle: 0 },
@@ -78,6 +81,7 @@ export const LEVELS = [
     targetRadius: 20,
     waterSpeed: 0.020,
     sentryCount: 3,
+    palette: { skyTop: "#1a1f2b", skyMid: "#2d384a", skyBot: "#545d6e", hill: "#242c3b", water: "#2d3d4a", stalk: "#5a7d65" },
     sluiceNodes: [{ x: 0.08, y: 0.50 }, { x: 0.08, y: 0.68 }, { x: 0.08, y: 0.84 }],
     prisms: [
       { x: 0.25, y: 0.52, angle: Math.PI / 2 },
@@ -99,6 +103,7 @@ export const LEVELS = [
     targetRadius: 19,
     waterSpeed: 0.022,
     sentryCount: 3,
+    palette: { skyTop: "#0f1c24", skyMid: "#1e3440", skyBot: "#385763", hill: "#172b33", water: "#203d47", stalk: "#42735c" },
     sluiceNodes: [{ x: 0.08, y: 0.52 }, { x: 0.08, y: 0.72 }],
     prisms: [
       { x: 0.20, y: 0.68, angle: Math.PI },
@@ -121,6 +126,7 @@ export const LEVELS = [
     targetRadius: 18,
     waterSpeed: 0.024,
     sentryCount: 3,
+    palette: { skyTop: "#172229", skyMid: "#2c3e47", skyBot: "#526973", hill: "#223138", water: "#2b434d", stalk: "#4f7c6a" },
     sluiceNodes: [{ x: 0.08, y: 0.50 }, { x: 0.08, y: 0.70 }, { x: 0.08, y: 0.86 }],
     prisms: [
       { x: 0.24, y: 0.58, angle: -Math.PI / 2 },
@@ -142,6 +148,7 @@ export const LEVELS = [
     targetRadius: 17,
     waterSpeed: 0.027,
     sentryCount: 4,
+    palette: { skyTop: "#121a21", skyMid: "#22313d", skyBot: "#3f5361", hill: "#1a262e", water: "#213640", stalk: "#3e6958" },
     sluiceNodes: [{ x: 0.08, y: 0.52 }, { x: 0.08, y: 0.76 }],
     prisms: [
       { x: 0.22, y: 0.54, angle: Math.PI },
@@ -164,6 +171,7 @@ export const LEVELS = [
     targetRadius: 16,
     waterSpeed: 0.030,
     sentryCount: 4,
+    palette: { skyTop: "#141622", skyMid: "#262c3d", skyBot: "#454e63", hill: "#1d2230", water: "#242e3d", stalk: "#44635c" },
     sluiceNodes: [{ x: 0.08, y: 0.50 }, { x: 0.08, y: 0.68 }, { x: 0.08, y: 0.84 }],
     prisms: [
       { x: 0.20, y: 0.62, angle: Math.PI / 2 },
@@ -186,6 +194,7 @@ export const LEVELS = [
     targetRadius: 15,
     waterSpeed: 0.033,
     sentryCount: 4,
+    palette: { skyTop: "#0d111a", skyMid: "#1b2333", skyBot: "#344157", hill: "#141a26", water: "#1b2736", stalk: "#395754" },
     sluiceNodes: [{ x: 0.08, y: 0.50 }, { x: 0.08, y: 0.68 }, { x: 0.08, y: 0.86 }],
     prisms: [
       { x: 0.18, y: 0.54, angle: Math.PI },

@@ -15,6 +15,7 @@ class MonsoonPeriscopeGame {
     this.hudTargets = document.getElementById("hud-targets");
     this.hudScore = document.getElementById("hud-score");
     this.hudTime = document.getElementById("hud-time");
+    this.hudRestartBtn = document.getElementById("hud-restart-btn");
 
     // Overlays & Menu Buttons
     this.startScreen = document.getElementById("start-screen");
@@ -48,6 +49,11 @@ class MonsoonPeriscopeGame {
       time: 0,
       pointer: { x: 0.5, y: 0.6 },
       targets: [],
+      prisms: [],
+      sentries: [],
+      beamPoints: [],
+      alertFlash: 0,
+      sentryCooldown: 0,
     };
 
     this.lastFrame = performance.now();
@@ -179,10 +185,38 @@ class MonsoonPeriscopeGame {
       }
     }, { passive: true });
 
+    this.hudRestartBtn.addEventListener("click", () => {
+      this.sound.playClick();
+      this.loadLevel(this.state.levelIndex);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (this.state.mode !== "playing") return;
+      const key = e.key.toLowerCase();
+      if (key === "q" || key === "arrowleft") {
+        this.rotateSelectedPrism(-Math.PI / 4);
+      } else if (key === "e" || key === "arrowright") {
+        this.rotateSelectedPrism(Math.PI / 4);
+      } else if (key === "tab") {
+        e.preventDefault();
+        this.cycleSelectedPrism();
+      } else if (key === "w") {
+        this.state.pointer.y = Math.max(0.45, this.state.pointer.y - 0.04);
+      } else if (key === "s") {
+        this.state.pointer.y = Math.min(0.95, this.state.pointer.y + 0.04);
+      } else if (key === "a") {
+        this.state.pointer.x = Math.max(0.05, this.state.pointer.x - 0.04);
+      } else if (key === "d") {
+        this.state.pointer.x = Math.min(0.95, this.state.pointer.x + 0.04);
+      }
+    });
+
     this.canvas.addEventListener("click", (e) => {
       if (this.state.mode !== "playing") return;
       updatePointer(e.clientX, e.clientY);
-      this.checkTargetHit();
+      if (!this.tryRotatePrismAtPointer()) {
+        this.checkTargetHit();
+      }
     });
   }
 
@@ -210,14 +244,89 @@ class MonsoonPeriscopeGame {
 
     // Spawn targets across the terraced paddy area (y: 0.49 to 0.90)
     this.state.targets = Array.from({ length: level.targets }, () => ({
-      x: 0.1 + Math.random() * 0.8,
+      x: 0.14 + Math.random() * 0.76,
       y: 0.49 + Math.random() * 0.41,
       radius: level.targetRadius,
       phase: Math.random() * Math.PI * 2,
       found: false,
     }));
 
+    // Spawn prism stalks for terrace-sluice periscope redirection
+    this.state.prisms = [
+      { x: 0.28, y: 0.56, angle: 0, selected: true },
+      { x: 0.54, y: 0.68, angle: Math.PI / 4, selected: false },
+      { x: 0.76, y: 0.58, angle: -Math.PI / 4, selected: false },
+    ];
+
+    // Spawn patrolling sentries along paddy bunds
+    const sentryCount = Math.min(4, 1 + Math.floor(index / 2));
+    this.state.sentries = Array.from({ length: sentryCount }, (_, i) => ({
+      baseX: 0.3 + i * 0.22,
+      x: 0.3 + i * 0.22,
+      y: 0.54 + (i % 2) * 0.2,
+      range: 0.12,
+      speed: 0.8 + index * 0.15,
+      phase: i * 1.4,
+      radius: 0.065,
+    }));
+
+    this.state.alertFlash = 0;
+    this.state.sentryCooldown = 0;
+    this.updateBeam();
     this.updateHUD();
+  }
+
+  tryRotatePrismAtPointer() {
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const px = this.state.pointer.x * w;
+    const py = this.state.pointer.y * h;
+
+    for (const prism of this.state.prisms) {
+      const dist = Math.hypot(px - prism.x * w, py - prism.y * h);
+      if (dist <= 28) {
+        this.state.prisms.forEach((p) => { p.selected = false; });
+        prism.selected = true;
+        prism.angle += Math.PI / 4;
+        this.sound.playClick();
+        this.updateBeam();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  rotateSelectedPrism(delta) {
+    const selected = this.state.prisms.find((p) => p.selected) || this.state.prisms[0];
+    if (!selected) return;
+    selected.angle += delta;
+    this.sound.playClick();
+    this.updateBeam();
+  }
+
+  cycleSelectedPrism() {
+    const idx = this.state.prisms.findIndex((p) => p.selected);
+    if (idx === -1) return;
+    this.state.prisms[idx].selected = false;
+    this.state.prisms[(idx + 1) % this.state.prisms.length].selected = true;
+    this.sound.playClick();
+  }
+
+  updateBeam() {
+    const points = [{ x: 0.08, y: 0.52 }];
+    let cur = points[0];
+    this.state.prisms.forEach((prism) => {
+      points.push({ x: prism.x, y: prism.y });
+      cur = prism;
+    });
+    const last = this.state.prisms[this.state.prisms.length - 1];
+    if (last) {
+      points.push({
+        x: Math.max(0.05, Math.min(0.95, cur.x + Math.cos(last.angle) * 0.22)),
+        y: Math.max(0.45, Math.min(0.95, cur.y + Math.sin(last.angle) * 0.22)),
+      });
+    }
+    this.state.beamPoints = points;
   }
 
   checkTargetHit() {
@@ -290,6 +399,20 @@ class MonsoonPeriscopeGame {
 
     if (this.state.mode === "playing") {
       this.state.timeLeft -= dt;
+      this.state.alertFlash = Math.max(0, this.state.alertFlash - dt);
+      this.state.sentryCooldown = Math.max(0, this.state.sentryCooldown - dt);
+
+      // Update patrolling sentries & check collision with periscope reticle
+      this.state.sentries.forEach((sentry) => {
+        sentry.x = sentry.baseX + Math.sin(this.state.time * sentry.speed + sentry.phase) * sentry.range;
+        const dist = Math.hypot(this.state.pointer.x - sentry.x, this.state.pointer.y - sentry.y);
+        if (dist < sentry.radius && this.state.sentryCooldown <= 0) {
+          this.state.alertFlash = 0.5;
+          this.state.sentryCooldown = 1.2;
+          this.state.timeLeft = Math.max(0, this.state.timeLeft - 2);
+        }
+      });
+
       if (this.state.timeLeft <= 0) {
         this.state.timeLeft = 0;
         this.updateHUD();
@@ -304,6 +427,10 @@ class MonsoonPeriscopeGame {
       level: LEVELS[this.state.levelIndex],
       pointer: this.state.pointer,
       targets: this.state.targets,
+      prisms: this.state.prisms,
+      sentries: this.state.sentries,
+      beamPoints: this.state.beamPoints,
+      alertFlash: this.state.alertFlash,
       isPlaying: this.state.mode === "playing",
     });
 

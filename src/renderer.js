@@ -25,13 +25,19 @@ export class Renderer {
     const { ctx, canvas } = this;
     const w = canvas.width;
     const h = canvas.height;
-    const { time, level, pointer, targets, isPlaying } = state;
+    const { time, level, pointer, targets, prisms, sentries, beamPoints, alertFlash, isPlaying } = state;
 
     ctx.clearRect(0, 0, w, h);
 
     this.drawSky(ctx, w, h);
     this.drawDistantHills(ctx, w, h, level.mistDensity);
     this.drawPaddyTerraces(ctx, w, h, time, level.windSpeed);
+    if (isPlaying) {
+      this.drawSluiceGate(ctx, w, h);
+      this.drawSafeCorridorBeam(ctx, w, h, beamPoints, alertFlash);
+      this.drawPrisms(ctx, w, h, prisms, time);
+      this.drawSentries(ctx, w, h, sentries, time);
+    }
     this.drawTargets(ctx, w, h, targets, time);
     this.drawRain(ctx, w, h, time, level.rainIntensity, level.windSpeed);
     this.drawMist(ctx, w, h, time, level.mistDensity);
@@ -249,5 +255,91 @@ export class Renderer {
     grad.addColorStop(1, "rgba(5, 12, 15, 0.55)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
+  }
+
+  drawSluiceGate(ctx, w, h) {
+    const sx = w * 0.08;
+    const sy = h * 0.52;
+    ctx.fillStyle = "#162d2b";
+    ctx.strokeStyle = "rgba(232, 184, 109, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(sx - 14, sy - 18, 28, 36, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e8b86d";
+    ctx.beginPath();
+    ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawSafeCorridorBeam(ctx, w, h, beamPoints, alertFlash) {
+    if (!beamPoints || beamPoints.length < 2) return;
+    ctx.save();
+    ctx.beginPath();
+    beamPoints.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x * w, pt.y * h);
+      else ctx.lineTo(pt.x * w, pt.y * h);
+    });
+    ctx.strokeStyle = alertFlash > 0 ? "rgba(235, 95, 85, 0.75)" : "rgba(107, 196, 156, 0.55)";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([8, 6]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawPrisms(ctx, w, h, prisms, time) {
+    if (!prisms) return;
+    prisms.forEach((prism) => {
+      const px = prism.x * w;
+      const py = prism.y * h;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(prism.angle);
+
+      // Prism stalk base
+      ctx.fillStyle = prism.selected ? "rgba(232, 184, 109, 0.25)" : "rgba(107, 196, 156, 0.14)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 20 + Math.sin(time * 3) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating crystal mirror
+      ctx.fillStyle = "#a8e6cf";
+      ctx.strokeStyle = prism.selected ? "#f2c882" : "#6bc49c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(11, 8);
+      ctx.lineTo(-11, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  drawSentries(ctx, w, h, sentries, time) {
+    if (!sentries) return;
+    sentries.forEach((sentry) => {
+      const sx = sentry.x * w;
+      const sy = sentry.y * h;
+      const r = sentry.radius * Math.min(w, h);
+
+      // Patrol alert zone
+      const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, r);
+      grad.addColorStop(0, "rgba(235, 95, 85, 0.45)");
+      grad.addColorStop(1, "rgba(235, 95, 85, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sentry lantern
+      ctx.fillStyle = "#eb5f55";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6 + Math.sin(time * 5) * 1, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 }

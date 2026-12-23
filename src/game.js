@@ -52,6 +52,7 @@ class MonsoonPeriscopeGame {
       prisms: [],
       sentries: [],
       beamPoints: [],
+      corridorAligned: false,
       alertFlash: 0,
       sentryCooldown: 0,
     };
@@ -194,9 +195,9 @@ class MonsoonPeriscopeGame {
       if (this.state.mode !== "playing") return;
       const key = e.key.toLowerCase();
       if (key === "q" || key === "arrowleft") {
-        this.rotateSelectedPrism(-Math.PI / 4);
+        this.rotateSelectedPrism(-Math.PI / 2);
       } else if (key === "e" || key === "arrowright") {
-        this.rotateSelectedPrism(Math.PI / 4);
+        this.rotateSelectedPrism(Math.PI / 2);
       } else if (key === "tab") {
         e.preventDefault();
         this.cycleSelectedPrism();
@@ -253,9 +254,9 @@ class MonsoonPeriscopeGame {
 
     // Spawn prism stalks for terrace-sluice periscope redirection
     this.state.prisms = [
-      { x: 0.28, y: 0.56, angle: 0, selected: true },
-      { x: 0.54, y: 0.68, angle: Math.PI / 4, selected: false },
-      { x: 0.76, y: 0.58, angle: -Math.PI / 4, selected: false },
+      { x: 0.28, y: 0.56, angle: 0, targetAngle: 0, isRotating: false, selected: true },
+      { x: 0.54, y: 0.68, angle: Math.PI / 2, targetAngle: Math.PI / 2, isRotating: false, selected: false },
+      { x: 0.76, y: 0.58, angle: 0, targetAngle: 0, isRotating: false, selected: false },
     ];
 
     // Spawn patrolling sentries along paddy bunds
@@ -287,9 +288,11 @@ class MonsoonPeriscopeGame {
       if (dist <= 28) {
         this.state.prisms.forEach((p) => { p.selected = false; });
         prism.selected = true;
-        prism.angle += Math.PI / 4;
-        this.sound.playClick();
-        this.updateBeam();
+        if (!prism.isRotating) {
+          prism.targetAngle += Math.PI / 2;
+          prism.isRotating = true;
+          this.sound.playClick();
+        }
         return true;
       }
     }
@@ -298,10 +301,10 @@ class MonsoonPeriscopeGame {
 
   rotateSelectedPrism(delta) {
     const selected = this.state.prisms.find((p) => p.selected) || this.state.prisms[0];
-    if (!selected) return;
-    selected.angle += delta;
+    if (!selected || selected.isRotating) return;
+    selected.targetAngle += delta;
+    selected.isRotating = true;
     this.sound.playClick();
-    this.updateBeam();
   }
 
   cycleSelectedPrism() {
@@ -320,13 +323,18 @@ class MonsoonPeriscopeGame {
       cur = prism;
     });
     const last = this.state.prisms[this.state.prisms.length - 1];
+    let aligned = false;
     if (last) {
-      points.push({
-        x: Math.max(0.05, Math.min(0.95, cur.x + Math.cos(last.angle) * 0.22)),
-        y: Math.max(0.45, Math.min(0.95, cur.y + Math.sin(last.angle) * 0.22)),
-      });
+      const endX = Math.max(0.05, Math.min(0.95, cur.x + Math.cos(last.angle) * 0.25));
+      const endY = Math.max(0.45, Math.min(0.95, cur.y + Math.sin(last.angle) * 0.25));
+      points.push({ x: endX, y: endY });
+
+      aligned = this.state.targets.some(
+        (t) => !t.found && Math.hypot(t.x - endX, t.y - endY) < 0.16
+      );
     }
     this.state.beamPoints = points;
+    this.state.corridorAligned = aligned;
   }
 
   checkTargetHit() {
@@ -402,6 +410,24 @@ class MonsoonPeriscopeGame {
       this.state.alertFlash = Math.max(0, this.state.alertFlash - dt);
       this.state.sentryCooldown = Math.max(0, this.state.sentryCooldown - dt);
 
+      // Smoothly animate 90-degree prism rotations
+      let beamNeedsUpdate = false;
+      this.state.prisms.forEach((prism) => {
+        if (prism.isRotating) {
+          const diff = prism.targetAngle - prism.angle;
+          if (Math.abs(diff) <= 0.02) {
+            prism.angle = prism.targetAngle;
+            prism.isRotating = false;
+          } else {
+            prism.angle += diff * Math.min(1, dt * 14);
+          }
+          beamNeedsUpdate = true;
+        }
+      });
+      if (beamNeedsUpdate) {
+        this.updateBeam();
+      }
+
       // Update patrolling sentries & check collision with periscope reticle
       this.state.sentries.forEach((sentry) => {
         sentry.x = sentry.baseX + Math.sin(this.state.time * sentry.speed + sentry.phase) * sentry.range;
@@ -430,6 +456,7 @@ class MonsoonPeriscopeGame {
       prisms: this.state.prisms,
       sentries: this.state.sentries,
       beamPoints: this.state.beamPoints,
+      corridorAligned: this.state.corridorAligned,
       alertFlash: this.state.alertFlash,
       isPlaying: this.state.mode === "playing",
     });

@@ -25,7 +25,7 @@ export class Renderer {
     const { ctx, canvas } = this;
     const w = canvas.width;
     const h = canvas.height;
-    const { time, level, pointer, targets, prisms, sentries, beamPoints, alertFlash, isPlaying } = state;
+    const { time, level, pointer, targets, prisms, sentries, beamPoints, corridorAligned, alertFlash, isPlaying } = state;
 
     ctx.clearRect(0, 0, w, h);
 
@@ -34,7 +34,7 @@ export class Renderer {
     this.drawPaddyTerraces(ctx, w, h, time, level.windSpeed);
     if (isPlaying) {
       this.drawSluiceGate(ctx, w, h);
-      this.drawSafeCorridorBeam(ctx, w, h, beamPoints, alertFlash);
+      this.drawSafeCorridorBeam(ctx, w, h, beamPoints, corridorAligned, alertFlash);
       this.drawPrisms(ctx, w, h, prisms, time);
       this.drawSentries(ctx, w, h, sentries, time);
     }
@@ -274,7 +274,7 @@ export class Renderer {
     ctx.fill();
   }
 
-  drawSafeCorridorBeam(ctx, w, h, beamPoints, alertFlash) {
+  drawSafeCorridorBeam(ctx, w, h, beamPoints, corridorAligned, alertFlash) {
     if (!beamPoints || beamPoints.length < 2) return;
     ctx.save();
     ctx.beginPath();
@@ -282,9 +282,19 @@ export class Renderer {
       if (idx === 0) ctx.moveTo(pt.x * w, pt.y * h);
       else ctx.lineTo(pt.x * w, pt.y * h);
     });
-    ctx.strokeStyle = alertFlash > 0 ? "rgba(235, 95, 85, 0.75)" : "rgba(107, 196, 156, 0.55)";
-    ctx.lineWidth = 4;
-    ctx.setLineDash([8, 6]);
+    if (alertFlash > 0) {
+      ctx.strokeStyle = "rgba(235, 95, 85, 0.85)";
+      ctx.lineWidth = 5;
+    } else if (corridorAligned) {
+      ctx.strokeStyle = "rgba(107, 232, 168, 0.9)";
+      ctx.lineWidth = 6;
+      ctx.shadowColor = "rgba(107, 232, 168, 0.65)";
+      ctx.shadowBlur = 12;
+    } else {
+      ctx.strokeStyle = "rgba(107, 196, 156, 0.45)";
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([8, 6]);
+    }
     ctx.stroke();
     ctx.restore();
   }
